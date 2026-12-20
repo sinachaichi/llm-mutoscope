@@ -69,6 +69,7 @@ export function App() {
             ))}
           </div>
         ))}
+        <a href="#/about" className={"lesson-link" + (route[0] === "about" ? " on" : "")} style={{ marginTop: 14 }}>About and contact</a>
       </aside>
 
       <main className="main">
@@ -78,7 +79,9 @@ export function App() {
           <button className="pill" onClick={() => setDark(!dark)}>{dark ? t(ui.light) : t(ui.dark)}</button>
         </div>
 
-        {found ? (
+        {route[0] === "about" ? (
+          <About />
+        ) : found ? (
           <article key={`${found.session.id}/${found.lesson.slug}`}>
             <div className="muted small">{t(ui.session)} {found.session.num} · {t(found.session.title)} · {found.index + 1}/{found.session.lessons.length}</div>
             <h1><Bidi text={t(found.lesson.title)} /></h1>
@@ -92,9 +95,39 @@ export function App() {
         ) : (
           <Home />
         )}
-        <div className="foot">{t(ui.disclaimer)}</div>
+        <div className="foot">{t(ui.disclaimer)} <a href="#/about">About</a> · <a href={LINKEDIN} target="_blank" rel="noreferrer">LinkedIn</a> · <a href={REPO} target="_blank" rel="noreferrer">GitHub</a></div>
       </main>
     </div>
+  );
+}
+
+const LINKEDIN = "https://www.linkedin.com/in/sinachaichi/";
+const REPO = "https://github.com/sinachaichi/llm-mutoscope";
+
+function About() {
+  return (
+    <article>
+      <h1>About this site</h1>
+      <p className="lead">A mutoscope is the arcade machine you look into, turning a crank to watch a stack of pictures come alive. This site tries to do the same for how language models work.</p>
+      <section className="card">
+        <h3>Why it exists</h3>
+        <p>I learn best by picturing things. I watched Stanford's <a href="https://cme295.stanford.edu/" target="_blank" rel="noreferrer">CME 295</a> course on Transformers and LLMs and liked it, and I wanted to see what more there was to understand. So I decided to make my own learning visual, one lesson at a time. Maybe it helps other people who learn the way I do.</p>
+      </section>
+      <section className="card">
+        <h3>How the lessons are written</h3>
+        <ul>
+          <li><b>Picture first.</b> Every idea is something you can look at, and where it makes sense, change with a slider or a text box.</li>
+          <li><b>Real numbers.</b> Values come from code that is tested in the repository. Anything made up only to show an idea is labeled illustrative.</li>
+          <li><b>One step at a time.</b> A lesson only uses what an earlier lesson, or an earlier part of the same one, has already explained.</li>
+          <li><b>Correct before clever.</b> If something is wrong or unclear, I want to know.</li>
+        </ul>
+        <p>This is an unofficial study project. The explanations are written from scratch and the structure follows the public CME 295 syllabus. It was built with the help of Claude Code.</p>
+      </section>
+      <section className="card">
+        <h3>Contact and contributing</h3>
+        <p>Found a mistake, or a paragraph that lost you? Open an issue on <a href={REPO + "/issues"} target="_blank" rel="noreferrer">GitHub</a>, or send a pull request with a fix or a new visual (see the README for how). You can also reach me on <a href={LINKEDIN} target="_blank" rel="noreferrer">LinkedIn</a>.</p>
+      </section>
+    </article>
   );
 }
 
