@@ -6,7 +6,7 @@ A mutoscope is the hand-cranked arcade machine you look into and turn a crank to
 
 ## Why this exists
 
-I learn best when I can picture things: draw them, move them, watch them change. I watched Stanford's CME 295 (Transformers & LLMs) and liked it, and I wanted to see what more there was to understand beyond the lectures. So I decided to make my own learning process visual, one lesson at a time. Maybe it helps other people who learn the way I do.
+I learn best when I can picture things: draw them, move them, watch them change. I watched Stanford's [CME 295 (Transformers & LLMs)](https://cme295.stanford.edu/) and liked it, and I wanted to see what more there was to understand beyond the lectures. So I decided to make my own learning process visual, one lesson at a time. Maybe it helps other people who learn the way I do.
 
 I built this with the help of Claude Code.
 
@@ -17,6 +17,16 @@ Every concept is something you can look at and, where it makes sense, play with:
 Session 1 (Transformers) is built: tokenization, word representations, RNNs and the road to attention, self-attention, the Transformer architecture, and a full example from text to next-token distribution. Later sessions are planned.
 
 This is an unofficial study project. All explanations are written from scratch; the structure follows the public CME 295 syllabus.
+
+## Contributing
+
+Corrections and additions are welcome, especially:
+
+- **Mistakes.** If an explanation, formula or number is wrong, open an issue or a pull request. Correctness matters more than anything else here.
+- **Confusing parts.** If something is hard to follow, open an issue naming the lesson and the paragraph.
+- **New visuals.** An interactive picture that makes a concept click is the best kind of contribution.
+
+To contribute code, fork the repository, make your change on a branch and open a pull request against `main` (direct pushes to `main` are not accepted). Please keep to the existing style: every formula in LaTeX, no concept used before it is explained, more picture than text, and no quizzes. Run `npm test` and `npm run build` before you open the pull request.
 
 ## Run it
 
