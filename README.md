@@ -1,0 +1,30 @@
+# LLM Mutoscope
+
+Interactive, visual lessons on Transformers and large language models.
+
+A mutoscope is the hand-cranked arcade machine you look into and turn a crank to watch a stack of pictures come alive. That is the idea here: look inside the model, turn the crank, and watch each step happen.
+
+## Why this exists
+
+I learn best when I can picture things: draw them, move them, watch them change. I watched Stanford's CME 295 (Transformers & LLMs) and liked it, and I wanted to see what more there was to understand beyond the lectures. So I decided to make my own learning process visual, one lesson at a time. Maybe it helps other people who learn the way I do.
+
+I built this with the help of Claude Code.
+
+Every concept is something you can look at and, where it makes sense, play with: sliders, text boxes, step-by-step walkthroughs. Numbers come from real code that is tested in this repository. Anything that is only there to show an idea (random weights, made-up ids) is labeled *illustrative*.
+
+## What is in it
+
+Session 1 (Transformers) is built: tokenization, word representations, RNNs and the road to attention, self-attention, the Transformer architecture, and a full example from text to next-token distribution. Later sessions are planned.
+
+This is an unofficial study project. All explanations are written from scratch; the structure follows the public CME 295 syllabus.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # development server
+npm test         # unit tests for the math and the toy models
+npm run build    # production build in dist/
+```
+
+Built with React, Vite, TypeScript and KaTeX. The site is static and works under any path, for example GitHub Pages.
