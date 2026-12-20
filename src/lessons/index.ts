@@ -7,6 +7,13 @@ import { Rnn } from "./03-rnn";
 import { Attention } from "./04-attention";
 import { TransformerArch } from "./05-transformer";
 import { EndToEnd } from "./06-end-to-end";
+import { Families01 } from "./llms/01-families";
+import { Scaling02 } from "./llms/02-scaling";
+import { Moe03 } from "./llms/03-moe";
+import { Positions04 } from "./llms/04-positions";
+import { Efficiency05 } from "./llms/05-efficiency";
+import { Decoding06 } from "./llms/06-decoding";
+import { Prompting07 } from "./llms/07-prompting";
 
 export interface Lesson {
   slug: string;
@@ -37,8 +44,21 @@ export const sessions: Session[] = [
       { slug: "6", title: l("End to end"), summary: l("The full pipeline on one example; training versus inference."), Body: EndToEnd },
     ],
   },
+  {
+    id: "llms", num: 2, date: "Oct 2",
+    title: l("Large Language Models"),
+    topics: l("Model families, scaling laws, mixture of experts, RoPE, GQA, decoding, prompting"),
+    lessons: [
+      { slug: "1", title: l("Model families"), summary: l("Encoder-only, decoder-only and encoder-decoder models, and what each is good at."), Body: Families01 },
+      { slug: "2", title: l("Scaling laws"), summary: l("What a language model is, and how to spend a compute budget."), Body: Scaling02 },
+      { slug: "3", title: l("Mixture of experts"), summary: l("Routers, sparse experts and keeping them balanced."), Body: Moe03 },
+      { slug: "4", title: l("Position information that generalizes"), summary: l("Relative biases and rotary embeddings."), Body: Positions04 },
+      { slug: "5", title: l("Cheaper attention, steadier layers"), summary: l("Sliding windows, shared keys and values, pre-norm and RMSNorm."), Body: Efficiency05 },
+      { slug: "6", title: l("Choosing the next token"), summary: l("Greedy, beam, sampling, determinism and guided decoding."), Body: Decoding06 },
+      { slug: "7", title: l("Context and prompting"), summary: l("Context windows, in-context learning, chain of thought, self-consistency."), Body: Prompting07 },
+    ],
+  },
   ...[
-    [2, "Oct 2", "Large Language Models", "MoE, MHA/MQA/GQA, RoPE, sampling"],
     [3, "Oct 9", "LLM Training", "Pretraining, SFT, LoRA, RLHF/DPO"],
     [4, "Oct 16", "Reinforcement Learning with LLMs", "Policy gradients, PPO, GRPO"],
     [5, "Oct 30", "LLM Systems", "FlashAttention, KV cache, speculative decoding"],
