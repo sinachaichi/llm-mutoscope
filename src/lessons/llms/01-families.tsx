@@ -21,13 +21,13 @@ function Families() {
         <Pill on={k === "both"} onClick={() => setK("both")}>encoder + decoder</Pill>
       </div>
       <div className="row" style={{ alignItems: "flex-start", gap: 24 }}>
-        {k === "enc" && <div><div className="small muted">self-attention in the encoder: everyone reads everyone</div><MaskGrid m={fullMask(6)} labels={W} cell={24} /></div>}
-        {k === "dec" && <div><div className="small muted">causal self-attention: each token reads itself and the tokens before it</div><MaskGrid m={causalMask(6)} labels={W} cell={24} /></div>}
+        {k === "enc" && <div><div className="small muted">self-attention in the encoder: everyone reads everyone</div><MaskGrid m={fullMask(6)} labels={W} cell={34} /></div>}
+        {k === "dec" && <div><div className="small muted">causal self-attention: each token reads itself and the tokens before it</div><MaskGrid m={causalMask(6)} labels={W} cell={34} /></div>}
         {k === "both" && (
           <>
-            <div><div className="small muted">encoder self-attention (source)</div><MaskGrid m={fullMask(6)} labels={W} cell={20} /></div>
-            <div><div className="small muted">decoder self-attention (target)</div><MaskGrid m={causalMask(5)} labels={TGT} cell={20} /></div>
-            <div><div className="small muted">cross-attention: target reads source</div><MaskGrid m={Array.from({ length: 5 }, () => new Array(6).fill(true))} labels={TGT} cell={20} /></div>
+            <div><div className="small muted">encoder self-attention (source)</div><MaskGrid m={fullMask(6)} labels={W} cell={28} /></div>
+            <div><div className="small muted">decoder self-attention (target)</div><MaskGrid m={causalMask(5)} labels={TGT} cell={28} /></div>
+            <div><div className="small muted">cross-attention: target reads source</div><MaskGrid m={Array.from({ length: 5 }, () => new Array(6).fill(true))} labels={TGT} cell={28} /></div>
           </>
         )}
       </div>

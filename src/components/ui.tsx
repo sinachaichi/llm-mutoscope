@@ -204,7 +204,7 @@ export function Heatmap({
 }) {
   const rows = m.length, cols = m[0].length;
   const cw = width ? width / cols : cell, ch = cell;
-  const lx = rowLabels ? 70 : 0, ly = colLabels ? 18 : 0;
+  const lx = rowLabels ? Math.max(70, Math.max(...rowLabels.map((x) => x.length)) * 7.5 + 12) : 0, ly = colLabels ? 18 : 0;
   const color = (v: number) =>
     diverging
       ? `color-mix(in srgb, ${v >= 0 ? "var(--accent)" : "var(--accent2)"} ${Math.round(Math.min(1, Math.abs(v)) * 100)}%, var(--panel))`

@@ -29,6 +29,17 @@ export function App() {
   const [done, setDone] = useState(read);
   const [menu, setMenu] = useState(false);
   useEffect(() => setMenu(false), [route.join("/")]);
+  // Draw every visual at its natural size so text has one size across the site.
+  useEffect(() => {
+    const fit = () => document.querySelectorAll<SVGSVGElement>("article svg[viewBox]").forEach((s) => {
+      const vb = s.viewBox.baseVal;
+      if (vb && vb.width > 0 && s.dataset.fit !== String(vb.width)) { s.style.width = vb.width + "px"; s.dataset.fit = String(vb.width); }
+    });
+    fit();
+    const mo = new MutationObserver(fit);
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["viewBox"] });
+    return () => mo.disconnect();
+  }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch { /* ignore */ }

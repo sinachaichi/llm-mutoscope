@@ -21,7 +21,7 @@ function Masks() {
         <Pill on={k === "global"} onClick={() => setK("global")}>window + global token</Pill>
       </div>
       {(k === "window" || k === "global") && <Range label="window width" value={w} min={2} max={8} onChange={setW} />}
-      <div style={{ marginTop: 8 }}><MaskGrid m={m} cell={16} labels={Array.from({ length: n }, (_, i) => (k === "global" && i === 0 ? "CLS" : String(i)))} /></div>
+      <div style={{ marginTop: 8 }}><MaskGrid m={m} cell={24} labels={Array.from({ length: n }, (_, i) => (k === "global" && i === 0 ? "CLS" : String(i)))} /></div>
       <p style={{ marginTop: 8, marginBottom: 0 }}><Rich text={`Pairs computed: **${c}** of $${n}\\times${n}=${n * n}$ (**${((c / (n * n)) * 100).toFixed(0)}%**). Cost grows with the number of pairs: for a window of width $w$ it is about $n\\,w$ instead of $n^2$.`} /></p>
       <Small t={k === "global" ? "A few global tokens, such as the classification token, still see everything and are seen by everything, so information can cross the whole text in two hops." : "Nearby tokens are usually the most relevant, so the far-away pairs are dropped. Whether that costs anything is the next question."} />
     </Card>

@@ -52,7 +52,7 @@ function Router() {
       <p style={{ marginTop: 10, marginBottom: 4 }}><Rich text={`Output $\\hat y=\\sum_{i}g_i\\,E_i(x)$ over the ${dense ? "8" : k} expert${dense || k > 1 ? "s" : ""} that run, for $x=${v2(x)}$: $\\hat y=${v2(y)}$.`} /></p>
       <Small t={`Experts that run: **${r.chosen.length} of ${N_EXP}**, so the expert layer does about ${Math.round((r.chosen.length / N_EXP) * 100)}% of the work of running all of them, while holding all ${N_EXP} experts' parameters.`} />
       <div className="small muted" dir="ltr" style={{ margin: "14px 0 4px" }}>The router decides for every token separately (dark = this expert runs for this token)</div>
-      <MaskGrid m={grid} labels={SENT} colLabels={Array.from({ length: N_EXP }, (_, i) => String(i + 1))} cell={22} hi={tok} />
+      <MaskGrid m={grid} labels={SENT} colLabels={Array.from({ length: N_EXP }, (_, i) => String(i + 1))} cell={32} hi={tok} />
       <div className="small muted" dir="ltr">rows: tokens; columns: experts 1 to 8</div>
     </Card>
   );

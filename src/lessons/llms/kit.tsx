@@ -49,10 +49,10 @@ export function MaskGrid({ m, cell = 18, labels, colLabels, hi }: { m: boolean[]
   const cl = colLabels ?? labels;
   const n = m.length, maxLen = Math.max(0, ...(cl ?? []).map((x) => x.length));
   const rowLen = Math.max(0, ...(labels ?? []).map((x) => x.length));
-  const lx = labels ? Math.max(24, rowLen * 7 + 10) : 0;
+  const lx = labels ? Math.max(24, rowLen * 7.5 + 12) : 0;
   const rot = !!cl && maxLen * 7 > cell;
-  const ly = cl ? (rot ? 8 + maxLen * 5 : 22) : 0;
-  const rpad = rot ? maxLen * 4 : 2;
+  const ly = cl ? (rot ? 14 + maxLen * 6 : 22) : 0;
+  const rpad = rot ? maxLen * 5 : 2;
   return (
     <svg className="sq" viewBox={`0 0 ${lx + m[0].length * cell + rpad} ${ly + n * cell + 2}`} width="100%" style={{ direction: "ltr" }}>
       {cl?.map((c, j) => rot

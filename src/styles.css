@@ -87,7 +87,7 @@ table.mat th { font-weight: 600; background: var(--bg); }
 .hero-card:hover { border-color: var(--accent); transform: translateY(-1px); }
 .hero-card.locked { opacity: .5; cursor: default; pointer-events: none; }
 .hero-card .k { font-size: .72rem; color: var(--accent); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-svg text { font-family: ui-monospace, Menlo, monospace; }
+svg text { font-family: inherit; }
 .tok { transition: all .35s ease; }
 
 @media (max-width: 820px) {
@@ -119,10 +119,6 @@ body.rv-on article :is(p, li, h2, h3, table, .walk-text, .q-text) { cursor: poin
 .rv-actions .btn { padding: 5px 14px; font-size: .85rem; }
 
 /* One sizing rule for every visual: wide charts share a common width and sit centred; grids are capped smaller. */
-.card svg[viewBox] { display: block; margin-inline: auto; width: 100%; height: auto; max-width: 560px !important; }
-.card svg[viewBox].sq { max-width: 360px !important; }
-.card svg[viewBox].sm { max-width: 220px !important; }
-.walk-viz svg[viewBox] { max-width: 600px !important; }
 
 /* keep content inside its card */
 .card svg[viewBox] { overflow: visible; }
@@ -131,3 +127,7 @@ input[type="range"] { width: 100%; max-width: 100%; box-sizing: border-box; }
 .card .row { min-width: 0; }
 .card label.grow { min-width: 0; max-width: 100%; }
 .card { overflow-wrap: break-word; }
+
+/* Every visual is drawn at its natural size (1 unit = 1px), so text is the same size everywhere; it only shrinks when the column is narrower. */
+.card svg[viewBox] { display: block; margin-inline: auto; height: auto; max-width: 100% !important; }
+.card svg[viewBox] text { font-weight: 500; }

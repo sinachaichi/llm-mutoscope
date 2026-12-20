@@ -38,9 +38,9 @@ function PowerLaw() {
   const { c, a } = KAPLAN[k];
   const lo = k === "N" ? 6 : 7, hi = k === "N" ? 11 : 12;
   const pts = Array.from({ length: 51 }, (_, i) => { const x = lo + ((hi - lo) * i) / 50; return [x, Math.log10(Math.pow(c / Math.pow(10, x), a))] as const; });
-  const w = 520, h = 200, px = 46, py = 14;
+  const w = 520, h = 230, px = 46, py = 14;
   const ys = pts.map((p) => p[1]), y0 = Math.min(...ys) - 0.02, y1 = Math.max(...ys) + 0.02;
-  const X = (x: number) => px + ((x - lo) / (hi - lo)) * (w - px - 10), Y = (y: number) => py + (1 - (y - y0) / (y1 - y0)) * (h - py - 28);
+  const X = (x: number) => px + ((x - lo) / (hi - lo)) * (w - px - 10), Y = (y: number) => py + (1 - (y - y0) / (y1 - y0)) * (h - py - 44);
   const factor = Math.pow(10, -a);
   return (
     <Card title={{ en: "Try it: more is predictably better" }} note={{ en: "Fits from Kaplan et al. (2020) for a decoder-only Transformer, with the loss measured in nats. The point is the straight line on log-log axes, not the exact values." }}>
@@ -51,8 +51,8 @@ function PowerLaw() {
       <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ maxWidth: w, direction: "ltr" }}>
         <line x1={px} x2={w - 10} y1={Y(y0)} y2={Y(y0)} stroke="var(--axis)" /><line x1={px} x2={px} y1={py} y2={Y(y0)} stroke="var(--axis)" />
         <polyline fill="none" stroke="var(--accent)" strokeWidth={2.5} points={pts.map((p) => `${X(p[0])},${Y(p[1])}`).join(" ")} />
-        {Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((x) => <text key={x} x={X(x)} y={h - 12} textAnchor="middle" fontSize="12" fill="var(--muted)">1e{x}</text>)}
-        <text x={w / 2} y={h - 1} textAnchor="middle" fontSize="12" fill="var(--muted)">{k === "N" ? "parameters" : "tokens"} (log scale)</text>
+        {Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((x) => <text key={x} x={X(x)} y={h - 20} textAnchor="middle" fontSize="12" fill="var(--muted)">1e{x}</text>)}
+        <text x={w / 2} y={h - 3} textAnchor="middle" fontSize="12" fill="var(--muted)">{k === "N" ? "parameters" : "tokens"} (log scale)</text>
         {[y0 + 0.02, y1 - 0.02].map((y, i) => <text key={i} x={px - 4} y={Y(y) + 3} textAnchor="end" fontSize="12" fill="var(--muted)">{Math.pow(10, y).toFixed(2)}</text>)}
         <text x={4} y={10} fontSize="12" fill="var(--muted)">loss (log)</text>
       </svg>
