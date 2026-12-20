@@ -111,7 +111,7 @@ export function IsoBox({
       <polygon points={pts(right)} fill={color} style={{ filter: "brightness(0.68)" }} />
       <polygon points={pts(top)} fill={color} />
       {label && (
-        <text x={cx} y={y + (w * s + d * s) / 2 + 4} textAnchor="middle" fontSize="11" fill={labelColor} fontWeight={600}>
+        <text x={cx} y={y + (w * s + d * s) / 2 + 4} textAnchor="middle" fontSize="12" fill={labelColor} fontWeight={600}>
           {label}
         </text>
       )}
@@ -158,11 +158,12 @@ export function MatrixTable({
 
 /** Horizontal-axis bar chart. With `log`, bar height follows log10(value) between `min` and `max` (for gradient norms). */
 export function BarChart({
-  values, labels, height = 150, log = false, min = 1e-12, max = 1e2, highlight, color = "var(--accent)", unit,
+  values, labels, height: h0 = 150, log = false, min = 1e-12, max = 1e2, highlight, color = "var(--accent)", unit,
 }: {
   values: number[]; labels?: string[]; height?: number; log?: boolean; min?: number; max?: number; highlight?: number; color?: string; unit?: string;
 }) {
-  const w = Math.max(360, values.length * 22);
+  const height = Math.max(h0, 140);
+  const w = Math.max(520, values.length * 22);
   const maxLab = Math.max(0, ...(labels ?? []).map((x) => x.length));
   const rot = !!labels && values.length <= 24 && maxLab * 6.2 > (w - 20) / values.length;
   const lp = rot ? Math.min(60, maxLab * 4) : 0;
@@ -177,7 +178,7 @@ export function BarChart({
   const bw = (w - 20) / values.length;
   return (
     <svg viewBox={`${-lp} 0 ${w + lp} ${height + top + bottom}`} width="100%" style={{ maxWidth: (w + lp) * 1.15, direction: "ltr" }}>
-      <line x1={10} x2={w - 10} y1={top + height} y2={top + height} stroke="var(--line)" />
+      <line x1={10} x2={w - 10} y1={top + height} y2={top + height} stroke="var(--axis)" />
       {values.map((v, i) => {
         const hh = scale(v) * height;
         return (
@@ -186,7 +187,7 @@ export function BarChart({
               <title>{(labels?.[i] ?? String(i)) + ": " + (v >= 1e-3 && v < 1e4 ? v.toPrecision(3) : v.toExponential(1)) + (unit ?? "")}</title>
             </rect>
             {labels && values.length <= 24 && (
-              <text x={10 + i * bw + bw / 2} y={top + height + 14} textAnchor={rot ? "end" : "middle"} fontSize="10" fill="var(--muted)" transform={rot ? `rotate(-45 ${10 + i * bw + bw / 2} ${top + height + 14})` : undefined}>{labels[i]}</text>
+              <text x={10 + i * bw + bw / 2} y={top + height + 14} textAnchor={rot ? "end" : "middle"} fontSize="12" fill="var(--muted)" transform={rot ? `rotate(-45 ${10 + i * bw + bw / 2} ${top + height + 14})` : undefined}>{labels[i]}</text>
             )}
           </g>
         );
@@ -209,9 +210,9 @@ export function Heatmap({
       ? `color-mix(in srgb, ${v >= 0 ? "var(--accent)" : "var(--accent2)"} ${Math.round(Math.min(1, Math.abs(v)) * 100)}%, var(--panel))`
       : `color-mix(in srgb, var(--accent) ${Math.round(Math.max(0, Math.min(1, v)) * 100)}%, var(--panel))`;
   return (
-    <svg viewBox={`0 0 ${lx + cols * cw} ${ly + rows * ch}`} width="100%" style={{ maxWidth: lx + cols * cw, direction: "ltr" }}>
-      {colLabels?.map((c, j) => <text key={j} x={lx + j * cw + cw / 2} y={12} textAnchor="middle" fontSize="10" fill="var(--muted)">{c}</text>)}
-      {rowLabels?.map((r, i) => <text key={i} x={lx - 6} y={ly + i * ch + ch / 2 + 4} textAnchor="end" fontSize="10" fill="var(--muted)">{r}</text>)}
+    <svg className={lx + cols * cw > 1.6 * (ly + rows * ch) ? undefined : "sq"} viewBox={`0 0 ${lx + cols * cw} ${ly + rows * ch}`} width="100%" style={{ maxWidth: lx + cols * cw, direction: "ltr" }}>
+      {colLabels?.map((c, j) => <text key={j} x={lx + j * cw + cw / 2} y={12} textAnchor="middle" fontSize="12" fill="var(--muted)">{c}</text>)}
+      {rowLabels?.map((r, i) => <text key={i} x={lx - 6} y={ly + i * ch + ch / 2 + 4} textAnchor="end" fontSize="12" fill="var(--muted)">{r}</text>)}
       {m.map((row, i) => row.map((v, j) => (
         <rect key={i + "-" + j} x={lx + j * cw} y={ly + i * ch} width={cw} height={ch} fill={color(v)}>
           <title>{v.toFixed(3)}</title>
@@ -223,27 +224,30 @@ export function Heatmap({
 
 /** Simple line plot of one or more series (x = index). */
 export function LinePlot({
-  series, height = 140, width = 520, yMin, yMax, xLabel, yLabel, colors,
+  series, height: h0 = 140, width = 520, yMin, yMax, xLabel, yLabel, colors,
 }: {
   series: number[][]; height?: number; width?: number; yMin?: number; yMax?: number; xLabel?: string; yLabel?: string; colors?: string[];
 }) {
+  const height = Math.max(h0, 230);
   const all = series.flat();
   const lo = yMin ?? Math.min(...all), hi = yMax ?? Math.max(...all);
   const n = Math.max(...series.map((s) => s.length));
   const X = (i: number) => 36 + (i / Math.max(1, n - 1)) * (width - 46);
-  const Y = (v: number) => 10 + (1 - (v - lo) / (hi - lo || 1)) * (height - 30);
+  const Y = (v: number) => 22 + (1 - (v - lo) / (hi - lo || 1)) * (height - 42);
   const cols = colors ?? ["var(--accent)", "var(--accent2)", "var(--accent3)"];
   return (
     <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={{ maxWidth: width, direction: "ltr" }}>
-      <line x1={36} x2={width - 10} y1={Y(lo)} y2={Y(lo)} stroke="var(--line)" />
-      <line x1={36} x2={36} y1={10} y2={Y(lo)} stroke="var(--line)" />
-      <text x={32} y={Y(hi) + 4} textAnchor="end" fontSize="10" fill="var(--muted)">{hi.toPrecision(2)}</text>
-      <text x={32} y={Y(lo) + 4} textAnchor="end" fontSize="10" fill="var(--muted)">{lo.toPrecision(2)}</text>
+      <line x1={36} x2={width - 10} y1={Y(lo)} y2={Y(lo)} stroke="var(--axis)" />
+      <line x1={36} x2={36} y1={22} y2={Y(lo)} stroke="var(--axis)" />
+      <text x={32} y={Y(hi) + 4} textAnchor="end" fontSize="12" fill="var(--muted)">{hi.toPrecision(2)}</text>
+      <text x={32} y={Y(lo) + 4} textAnchor="end" fontSize="12" fill="var(--muted)">{lo.toPrecision(2)}</text>
+      <line x1={36} x2={width - 10} y1={Y((lo + hi) / 2)} y2={Y((lo + hi) / 2)} stroke="var(--axis)" strokeDasharray="3 4" opacity={0.6} />
+      <text x={32} y={Y((lo + hi) / 2) + 4} textAnchor="end" fontSize="12" fill="var(--muted)">{((lo + hi) / 2).toPrecision(2)}</text>
       {series.map((s, k) => (
-        <polyline key={k} fill="none" stroke={cols[k % cols.length]} strokeWidth={2} points={s.map((v, i) => `${X(i)},${Y(v)}`).join(" ")} />
+        <polyline key={k} fill="none" stroke={cols[k % cols.length]} strokeWidth={3} points={s.map((v, i) => `${X(i)},${Y(v)}`).join(" ")} />
       ))}
-      {xLabel && <text x={width / 2} y={height - 4} textAnchor="middle" fontSize="10" fill="var(--muted)">{xLabel}</text>}
-      {yLabel && <text x={4} y={8} fontSize="10" fill="var(--muted)">{yLabel}</text>}
+      {xLabel && <text x={width / 2} y={height - 4} textAnchor="middle" fontSize="12" fill="var(--muted)">{xLabel}</text>}
+      {yLabel && <text x={4} y={11} fontSize="12" fill="var(--muted)">{yLabel}</text>}
     </svg>
   );
 }

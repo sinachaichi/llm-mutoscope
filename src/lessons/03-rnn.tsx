@@ -23,12 +23,12 @@ function Unrolled({ i }: { i: number }) {
             <rect x={px(k) - 26} y={66} width={52} height={48} rx={10} fill={k === done - 1 ? "color-mix(in srgb, var(--accent) 30%, var(--panel))" : "var(--panel)"} stroke="var(--ink)" />
             <text x={px(k)} y={95} textAnchor="middle" fontSize="12" fill="var(--ink)">h{k + 1}</text>
             <line x1={px(k)} y1={150} x2={px(k)} y2={116} stroke="var(--muted)" markerEnd="url(#arr)" />
-            <text x={px(k)} y={168} textAnchor="middle" fontSize="11" fill="var(--ink)">{w}</text>
-            <text x={px(k)} y={184} textAnchor="middle" fontSize="10" fill="var(--muted)">x{k + 1}</text>
+            <text x={px(k)} y={168} textAnchor="middle" fontSize="12" fill="var(--ink)">{w}</text>
+            <text x={px(k)} y={184} textAnchor="middle" fontSize="12" fill="var(--muted)">x{k + 1}</text>
           </g>
         );
       })}
-      <text x={20} y={95} textAnchor="middle" fontSize="11" fill="var(--muted)">h0=0</text>
+      <text x={20} y={95} textAnchor="middle" fontSize="12" fill="var(--muted)">h0=0</text>
       <text x={280} y={30} textAnchor="middle" fontSize="12" fill="var(--accent)">{i === 0 ? "the same weights at every step" : `sequential steps done: ${done} of ${SRC.length}`}</text>
     </svg>
   );
@@ -134,16 +134,16 @@ const ALIGN = RAW.map((r) => softmax(r));
 function Seq2Seq({ i }: { i: number }) {
   if (i === 0) {
     return (
-      <svg viewBox="0 0 560 190" width="100%" style={{ maxWidth: 560 }}>
+      <svg viewBox="0 0 700 200" width="100%" style={{ maxWidth: 700 }}>
         {SRC.map((w, k) => (
-          <g key={k}><rect x={14 + k * 62} y={70} width={56} height={34} rx={8} fill="var(--panel)" stroke="var(--ink)" /><text x={42 + k * 62} y={91} textAnchor="middle" fontSize="9" fill="var(--ink)">{w}</text></g>
+          <g key={k}><rect x={10 + k * 84} y={70} width={78} height={34} rx={8} fill="var(--panel)" stroke="var(--ink)" /><text x={49 + k * 84} y={91} textAnchor="middle" fontSize="12" fill="var(--ink)">{w}</text></g>
         ))}
-        <rect x={340} y={62} width={44} height={50} rx={8} fill="color-mix(in srgb, var(--bad) 28%, var(--panel))" stroke="var(--bad)" />
-        <text x={362} y={92} textAnchor="middle" fontSize="11" fill="var(--ink)">c</text>
-        <text x={362} y={52} textAnchor="middle" fontSize="11" fill="var(--bad)">one fixed vector</text>
-        <text x={440} y={70} fontSize="11" fill="var(--ink)">decoder:</text>
-        {TGT.map((w, k) => <text key={k} x={440} y={90 + k * 16} fontSize="11" fill="var(--muted)">{w}</text>)}
-        <text x={280} y={160} textAnchor="middle" fontSize="12" fill="var(--muted)">everything about the source must fit through c</text>
+        <rect x={440} y={62} width={44} height={50} rx={8} fill="color-mix(in srgb, var(--bad) 28%, var(--panel))" stroke="var(--bad)" />
+        <text x={462} y={92} textAnchor="middle" fontSize="12" fill="var(--ink)">c</text>
+        <text x={462} y={52} textAnchor="middle" fontSize="12" fill="var(--bad)">one fixed vector</text>
+        <text x={540} y={70} fontSize="12" fill="var(--ink)">decoder:</text>
+        {TGT.map((w, k) => <text key={k} x={540} y={90 + k * 16} fontSize="12" fill="var(--muted)">{w}</text>)}
+        <text x={235} y={140} textAnchor="middle" fontSize="12" fill="var(--muted)">everything about the source must fit through c</text>
       </svg>
     );
   }

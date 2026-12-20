@@ -104,9 +104,9 @@ function Pipeline() {
             <g key={i}>
               {i > 0 && <line x1={x - gap + 1} y1={34} x2={x - 1} y2={34} stroke="var(--muted)" markerEnd="url(#pa)" />}
               <rect x={x} y={10} width={w} height={48} rx={9} fill={s.hot ? "color-mix(in srgb, var(--accent) 30%, var(--panel))" : "var(--panel)"} stroke={s.hot ? "var(--accent)" : "var(--ink)"} strokeWidth={s.hot ? 2.5 : 1} />
-              <text x={x + w / 2} y={30} textAnchor="middle" fontSize="11" fontWeight={700} fill="var(--ink)">{s.title}</text>
+              <text x={x + w / 2} y={30} textAnchor="middle" fontSize="12" fontWeight={700} fill="var(--ink)">{s.title}</text>
               <text x={x + w / 2} y={47} textAnchor="middle" fontSize="7.8" fill="var(--muted)">{s.ex}</text>
-              <text x={x + w / 2} y={78} textAnchor="middle" fontSize="9.5" fill={s.hot ? "var(--accent)" : "var(--muted)"}>{s.lesson}</text>
+              <text x={x + w / 2} y={78} textAnchor="middle" fontSize="12" fill={s.hot ? "var(--accent)" : "var(--muted)"}>{s.lesson}</text>
             </g>
           );
         })}

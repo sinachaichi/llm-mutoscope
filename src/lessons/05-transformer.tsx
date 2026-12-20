@@ -18,7 +18,7 @@ const boxes: Box[] = [
   { id: "enc_an2", x: EX, y: 186, label: "Add & Norm", kind: "norm" },
   { id: "dec_in", x: DX, y: 400, label: "Output embedding (shifted right)", kind: "io", w: 230 },
   { id: "dec_pe", x: DX, y: 362, label: "+ positional encoding", kind: "io" },
-  { id: "dec_mattn", x: DX, y: 300, label: "Masked multi-head self-attn", kind: "attn" },
+  { id: "dec_mattn", x: DX, y: 300, label: "Masked self-attention", kind: "attn" },
   { id: "dec_an1", x: DX, y: 264, label: "Add & Norm", kind: "norm" },
   { id: "dec_cross", x: DX, y: 222, label: "Multi-head cross-attention", kind: "attn" },
   { id: "dec_an2", x: DX, y: 186, label: "Add & Norm", kind: "norm" },
@@ -64,13 +64,13 @@ function Arch({ i }: { i: number }) {
       })}
       {/* encoder -> cross attention */}
       <path d={`M ${EX + 95} 200 L 290 200 L 290 236 L ${DX - 95} 236`} fill="none" stroke={hl.has("link") ? "var(--accent)" : "var(--muted)"} strokeWidth={hl.has("link") ? 3 : 1.5} markerEnd="url(#arr2)" />
-      <text x={290} y={192} textAnchor="middle" fontSize="10" fill="var(--muted)">K, V</text>
+      <text x={290} y={192} textAnchor="middle" fontSize="12" fill="var(--muted)">K, V</text>
       {boxes.map((b) => {
         const w = b.w ?? BW, on = hl.has(b.id);
         return (
           <g key={b.id}>
             <rect x={b.x - w / 2} y={b.y} width={w} height={BH} rx={8} fill={fill(b, on)} stroke={on ? "var(--accent)" : "var(--ink)"} strokeWidth={on ? 2.5 : 1} />
-            <text x={b.x} y={b.y + 18} textAnchor="middle" fontSize="10.5" fill="var(--ink)">{b.label}</text>
+            <text x={b.x} y={b.y + 18} textAnchor="middle" fontSize="12" fill="var(--ink)">{b.label}</text>
           </g>
         );
       })}
@@ -277,7 +277,7 @@ function RegCard() {
         </div>
         <div className="grow">
           <div className="small muted" dir="ltr"><Rich text={"cross-entropy vs model confidence $p_y$"} /></div>
-          <LinePlot series={[loss]} height={110} width={300} xLabel="confidence in the correct token: 0 → 1" />
+          <LinePlot series={[loss]} height={110} width={520} xLabel="confidence in the correct token: 0 → 1" />
         </div>
       </div>
       <p dir="ltr" className="small muted"><Rich text={`minimum at $p_y\\approx ${best.toFixed(3)}$ (theory: $${(1 - eps + eps / V).toFixed(3)}$)`} /></p>

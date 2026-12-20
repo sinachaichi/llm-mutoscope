@@ -92,7 +92,7 @@ export function CostExplorer() {
               <tr><th style={{ textAlign: "start" }}>pairs to compare (rough)</th><td>{(cur.n * cur.n).toLocaleString()}</td><td className="muted small">grows with the square</td></tr>
             </tbody>
           </table>
-          <LinePlot series={[curve.map((c) => c.n / n0), curve.map((c) => c.V / Vmax)]} yMin={0} yMax={1} width={360} height={130} xLabel="merges  (orange: sequence length, blue: vocabulary size)" colors={["var(--accent)", "var(--accent2)"]} />
+          <LinePlot series={[curve.map((c) => c.n / n0), curve.map((c) => c.V / Vmax)]} yMin={0} yMax={1} width={520} height={130} xLabel="merges  (orange: sequence length, blue: vocabulary size)" colors={["var(--accent)", "var(--accent2)"]} />
           <div className="small muted">At 0 merges the vocabulary is just {V0} characters.</div>
         </div>
       </div>

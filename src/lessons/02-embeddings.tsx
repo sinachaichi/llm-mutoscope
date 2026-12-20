@@ -100,21 +100,101 @@ const steps: WalkStep[] = [
 /* ================= 3. word2vec ================= */
 const SENTENCE = ["A", "cute", "teddy bear", "is", "reading"];
 
-function Arch() {
-  const nIn = 6, nHid = 2, nOut = 6;
-  const yIn = (i: number) => 28 + i * 30, yH = (i: number) => 88 + i * 50, yOut = (i: number) => 28 + i * 30;
+const AV = ["A", "cute", "teddy bear", "is", "reading", "."];
+const A_C = 2, A_O = 1; // centre word "teddy bear", true context word "cute"
+const A_MODEL = initW2V(AV.length, 2, 7);
+
+/** Same-context words end up close: a tiny real training run (seeded). */
+const SIM = (() => {
+  const m = initW2V(6, 2, 3), r = mulberry32(1);
+  const pairs: [number, number][] = [[0, 2], [0, 3], [1, 2], [1, 3], [4, 2], [4, 5]];
+  const before = [0, 1, 4].map((k) => [...m.Win[k]]);
+  for (let e = 0; e < 200; e++) epoch(m, pairs, 0.1, r);
+  return { before, after: [0, 1, 4].map((k) => [...m.Win[k]]) };
+})();
+
+const Cap = ({ x, y, w = 600, t, c = "var(--muted)" }: { x: number; y: number; w?: number; t: string; c?: string }) => (
+  <foreignObject x={x - w / 2} y={y} width={w} height={40} style={{ overflow: "visible" }}><div style={{ textAlign: "center", fontSize: 13, color: c }}><Rich text={t} /></div></foreignObject>
+);
+
+function SimilarContexts() {
+  const names = ["cat", "dog", "mat"], col = ["var(--accent)", "var(--accent2)", "var(--accent3)"];
+  const all = [...SIM.before, ...SIM.after].flat();
+  const lim = Math.max(...all.map(Math.abs)) * 1.15;
+  const X = (v: number) => 150 + (v / lim) * 120, Y = (v: number) => 130 - (v / lim) * 100;
   return (
-    <svg viewBox="0 0 520 230" width="100%" style={{ maxWidth: 520 }}>
-      {Array.from({ length: nIn }).flatMap((_, i) => Array.from({ length: nHid }).map((_, j) => <line key={`a${i}${j}`} x1={90} y1={yIn(i)} x2={250} y2={yH(j)} stroke="var(--line)" />))}
-      {Array.from({ length: nHid }).flatMap((_, j) => Array.from({ length: nOut }).map((_, k) => <line key={`b${j}${k}`} x1={250} y1={yH(j)} x2={410} y2={yOut(k)} stroke="var(--line)" />))}
-      {Array.from({ length: nIn }).map((_, i) => <circle key={i} cx={90} cy={yIn(i)} r={9} fill={i === 0 ? "var(--accent)" : "var(--panel)"} stroke="var(--ink)" />)}
-      {Array.from({ length: nHid }).map((_, j) => <circle key={j} cx={250} cy={yH(j)} r={11} fill="var(--accent2)" stroke="var(--ink)" />)}
-      {Array.from({ length: nOut }).map((_, k) => <circle key={k} cx={410} cy={yOut(k)} r={9} fill="var(--panel)" stroke="var(--ink)" style={{ opacity: 0.4 + (k === 1 ? 0.6 : 0) }} />)}
-      <text x={90} y={14} textAnchor="middle" fontSize="11" fill="var(--ink)">input: one-hot (V)</text>
-      <text x={250} y={74} textAnchor="middle" fontSize="11" fill="var(--ink)">hidden (d) = embedding</text>
-      <text x={410} y={14} textAnchor="middle" fontSize="11" fill="var(--ink)">output: softmax (V)</text>
-      <foreignObject x={110} y={198} width={120} height={28}><div style={{ textAlign: "center", fontSize: 12, color: "var(--muted)" }}><Rich text={"$W_{in}\\ (V\\times d)$"} /></div></foreignObject>
-      <foreignObject x={270} y={198} width={120} height={28}><div style={{ textAlign: "center", fontSize: 12, color: "var(--muted)" }}><Rich text={"$W_{out}\\ (d\\times V)$"} /></div></foreignObject>
+    <svg viewBox="0 0 640 260" width="100%" style={{ direction: "ltr" }}>
+      <rect x={20} y={20} width={260} height={220} rx={10} fill="var(--panel)" stroke="var(--axis)" />
+      <text x={150} y={14} textAnchor="middle" fontSize="12" fill="var(--muted)">before training</text>
+      <rect x={350} y={20} width={260} height={220} rx={10} fill="var(--panel)" stroke="var(--axis)" />
+      <text x={480} y={14} textAnchor="middle" fontSize="12" fill="var(--muted)">after training</text>
+      {[0, 1, 2].map((k) => (
+        <g key={k}>
+          <circle cx={X(SIM.before[k][0])} cy={Y(SIM.before[k][1])} r={7} fill={col[k]} />
+          <text x={X(SIM.before[k][0]) + 10} y={Y(SIM.before[k][1]) + 4} fontSize="13" fontWeight={600} fill={col[k]} stroke="var(--panel)" strokeWidth={3} paintOrder="stroke">{names[k]}</text>
+          <circle cx={X(SIM.after[k][0]) + 330} cy={Y(SIM.after[k][1])} r={7} fill={col[k]} />
+          <text x={X(SIM.after[k][0]) + 340} y={Y(SIM.after[k][1]) + 4 + (k === 1 ? 16 : 0)} fontSize="13" fontWeight={600} fill={col[k]} stroke="var(--panel)" strokeWidth={3} paintOrder="stroke">{names[k]}</text>
+        </g>
+      ))}
+      <path d="M290 130 H340" stroke="var(--muted)" strokeWidth={2} markerEnd="url(#sarr)" />
+      <defs><marker id="sarr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--muted)" /></marker></defs>
+      <text x={315} y={122} textAnchor="middle" fontSize="11" fill="var(--muted)">train</text>
+      <text x={320} y={254} textAnchor="middle" fontSize="12" fill="var(--muted)">cat and dog appear next to the same words (the, sat); mat does not</text>
+    </svg>
+  );
+}
+
+function Arch({ i }: { i: number }) {
+  if (i === 4) return <SimilarContexts />;
+  const m = A_MODEL, V = AV.length, d = 2;
+  const h = m.Win[A_C], p = probs(m, A_C);
+  const dz = p.map((x, k) => x - (k === A_O ? 1 : 0));
+  const xIn = 130, xH = 290, xOut = 450, yIn = (k: number) => 44 + k * 38, yH = (k: number) => 110 + k * 70, yOut = yIn;
+  const sampled = new Set([A_O, 0, 5]);
+  const bar = (v: number, max: number) => Math.min(60, (Math.abs(v) / max) * 60);
+  return (
+    <svg viewBox="0 0 680 300" width="100%" style={{ direction: "ltr" }}>
+      {Array.from({ length: V }).flatMap((_, k) => Array.from({ length: d }).map((_, j) => (
+        <line key={`a${k}${j}`} x1={xIn} y1={yIn(k)} x2={xH} y2={yH(j)} stroke={i >= 1 && k === A_C ? "var(--accent)" : "var(--axis)"} strokeWidth={i >= 1 && k === A_C ? 2.5 : 1} opacity={i >= 1 && k !== A_C ? 0.2 : 0.8} />
+      )))}
+      {Array.from({ length: d }).flatMap((_, j) => Array.from({ length: V }).map((_, k) => (
+        <line key={`b${j}${k}`} x1={xH} y1={yH(j)} x2={xOut} y2={yOut(k)} stroke={i === 2 && k === A_O ? "var(--accent2)" : "var(--axis)"} strokeWidth={i === 2 && k === A_O ? 2.5 : 1} opacity={i === 2 && k !== A_O ? 0.2 : i === 5 && !sampled.has(k) ? 0.12 : 0.8} />
+      )))}
+      {AV.map((w, k) => (
+        <g key={"in" + k}>
+          <circle cx={xIn} cy={yIn(k)} r={11} fill={k === A_C ? "var(--accent)" : "var(--panel)"} stroke="var(--ink)" />
+          <text x={xIn - 17} y={yIn(k) + 4} textAnchor="end" fontSize="12" fill="var(--ink)" fontWeight={k === A_C ? 700 : 400}>{w}</text>
+          {i === 0 && <text x={xIn} y={yIn(k) + 4} textAnchor="middle" fontSize="11" fill={k === A_C ? "#fff" : "var(--muted)"}>{k === A_C ? 1 : 0}</text>}
+        </g>
+      ))}
+      {Array.from({ length: d }).map((_, j) => (
+        <g key={"h" + j}>
+          <circle cx={xH} cy={yH(j)} r={19} fill="var(--accent2)" stroke="var(--ink)" />
+          {i >= 1 && <text x={xH} y={yH(j) + 4} textAnchor="middle" fontSize="11" fontWeight={700} fill="#fff">{h[j].toFixed(2)}</text>}
+        </g>
+      ))}
+      {AV.map((w, k) => {
+        const isT = k === A_O;
+        const faded = (i === 2 && !isT) || (i === 5 && !sampled.has(k));
+        return (
+          <g key={"o" + k} opacity={faded ? 0.3 : 1}>
+            <circle cx={xOut} cy={yOut(k)} r={11} fill={isT && i >= 2 ? "var(--accent2)" : "var(--panel)"} stroke="var(--ink)" />
+            <text x={xOut + 17} y={yOut(k) + 4} fontSize="12" fill="var(--ink)" fontWeight={isT ? 700 : 400}>{w}</text>
+            {(i === 1 || i === 2) && <g><rect x={xOut + 112} y={yOut(k) - 6} width={bar(p[k], 0.4)} height={12} rx={3} fill="var(--accent)" /><text x={xOut + 116 + bar(p[k], 0.4)} y={yOut(k) + 4} fontSize="11" fill="var(--muted)">{p[k].toFixed(2)}</text></g>}
+            {i === 3 && <g><rect x={xOut + 112} y={yOut(k) - 6} width={bar(dz[k], 1)} height={12} rx={3} fill={dz[k] > 0 ? "var(--bad)" : "var(--accent3)"} /><text x={xOut + 116 + bar(dz[k], 1)} y={yOut(k) + 4} fontSize="11" fill="var(--muted)">{(dz[k] > 0 ? "+" : "") + dz[k].toFixed(2)}</text></g>}
+            {i === 5 && sampled.has(k) && <text x={xOut + 112} y={yOut(k) + 4} fontSize="11" fill="var(--accent3)">{isT ? "target" : "negative"}</text>}
+          </g>
+        );
+      })}
+      <Cap x={xIn} y={0} w={160} t="input: one-hot ($V$)" />
+      <Cap x={xH} y={0} w={190} t="hidden ($d$) = embedding" />
+      <Cap x={xOut} y={0} w={120} t="output ($V$)" />
+      <foreignObject x={xIn + 20} y={232} width={140} height={28}><div style={{ textAlign: "center", fontSize: 12, color: "var(--muted)" }}><Rich text={"$W_{in}\\ (V\\times d)$"} /></div></foreignObject>
+      <foreignObject x={xH + 10} y={232} width={140} height={28}><div style={{ textAlign: "center", fontSize: 12, color: "var(--muted)" }}><Rich text={"$W_{out}\\ (d\\times V)$"} /></div></foreignObject>
+      {i === 1 && <Cap x={340} y={258} t={"row of $W_{in}$ gives $h$, then $p=\\text{softmax}(W_{out}^{\\top}h)$"} />}
+      {i === 2 && <Cap x={340} y={258} c="var(--ink)" t={`loss $=-\\log p_{\\text{cute}}=${(-Math.log(p[A_O])).toFixed(2)}$`} />}
+      {i === 3 && <Cap x={340} y={258} t="bars show $p-y$: red outputs are pushed down, the green one up" />}
+      {i === 5 && <Cap x={340} y={258} t="negative sampling: update 3 outputs instead of all $V$" />}
     </svg>
   );
 }
@@ -161,6 +241,30 @@ function Pairs() {
 const GROUP_COLOR = ["var(--accent)", "var(--accent2)", "var(--accent3)", "var(--muted)", "var(--bad)"];
 const GROUP_NAME = ["animals", "verbs", "places", "function words", "chased"];
 
+/** Greedy label placement: try spots around each point, nearest first, and keep the first that touches no other label or point. */
+function placeLabels(pts: { w: string; x: number; y: number }[], W: number, H: number) {
+  const CH = 14, boxes: { x0: number; y0: number; x1: number; y1: number }[] = [];
+  const dots = pts.map((p) => ({ x0: p.x - 6, y0: p.y - 6, x1: p.x + 6, y1: p.y + 6 }));
+  const hit = (a: { x0: number; y0: number; x1: number; y1: number }, b: { x0: number; y0: number; x1: number; y1: number }) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  const crowd = (p: { x: number; y: number }) => pts.filter((q) => Math.hypot(q.x - p.x, q.y - p.y) < 40).length;
+  return [...pts].sort((a, b) => crowd(b) - crowd(a)).map((p) => {
+    const tw = p.w.length * 7.4;
+    const cands: [number, number][] = [[8, 4], [-8 - tw, 4], [-tw / 2, -9], [-tw / 2, 19]];
+    for (const r of [16, 30, 46]) for (let k = 0; k < 12; k++) { const t = (k / 12) * 2 * Math.PI; cands.push([r * Math.cos(t) - (Math.cos(t) < -0.3 ? tw : Math.cos(t) < 0.3 ? tw / 2 : 0), r * Math.sin(t) + 4]); }
+    let best = cands[0], bi = 0;
+    for (let i = 0; i < cands.length; i++) {
+      const [dx, dy] = cands[i], x = p.x + dx, y = p.y + dy;
+      const bx = { x0: x, y0: y - CH + 3, x1: x + tw, y1: y + 3 };
+      if (bx.x0 < 2 || bx.x1 > W - 2 || bx.y0 < 2 || bx.y1 > H - 2) continue;
+      if (boxes.some((o) => hit(bx, o)) || dots.some((d) => hit(bx, d))) continue;
+      best = cands[i]; bi = i; break;
+    }
+    const lx = p.x + best[0], ly = p.y + best[1];
+    boxes.push({ x0: lx, y0: ly - CH + 3, x1: lx + tw, y1: ly + 3 });
+    return { w: p.w, x: p.x, y: p.y, lx, ly, tw, leader: bi >= 4 };
+  });
+}
+
 function Train() {
   const { t } = useI18n();
   const pairs = useMemo(() => makePairs(W2V_IDS, 2), []);
@@ -199,16 +303,16 @@ function Train() {
       </div>
       <div className="row" style={{ alignItems: "flex-start" }}>
         <svg viewBox="0 0 480 280" width="100%" style={{ maxWidth: 480, background: "var(--bg)", border: "1px solid var(--line)", borderRadius: 10 }}>
-          {W2V_WORDS.map((w, i) => (
-            <g key={w}>
-              <circle cx={sx(W[i][0])} cy={sy(W[i][1])} r={5} fill={GROUP_COLOR[W2V_GROUPS[w]]} />
-              <text x={sx(W[i][0]) + 7} y={sy(W[i][1]) + 4 + (W2V_GROUPS[w] === 0 ? (["cat", "dog", "mouse"].indexOf(w) - 1) * 10 : W2V_GROUPS[w] === 1 ? (["sat", "slept", "ran"].indexOf(w) - 1) * 10 : W2V_GROUPS[w] === 2 ? (["mat", "rug", "sofa"].indexOf(w) - 1) * 10 : 0)} fontSize="11" fill="var(--ink)">{w}</text>
+          {placeLabels(W2V_WORDS.map((w, i) => ({ w, x: sx(W[i][0]), y: sy(W[i][1]) })), 480, 280).map((q) => (
+            <g key={q.w}>
+              <text x={q.lx} y={q.ly} fontSize="12" fontWeight={600} fill={GROUP_COLOR[W2V_GROUPS[q.w]]} stroke="var(--bg)" strokeWidth={3} paintOrder="stroke">{q.w}</text>
             </g>
           ))}
+          {W2V_WORDS.map((w, i) => <circle key={w} cx={sx(W[i][0])} cy={sy(W[i][1])} r={5} fill={GROUP_COLOR[W2V_GROUPS[w]]} stroke="var(--bg)" strokeWidth={1} />)}
         </svg>
         <div className="grow">
           <div className="small muted" dir="ltr">mean loss per pair (−log p)</div>
-          <LinePlot series={[losses]} height={120} width={300} yMin={0} />
+          <LinePlot series={[losses]} height={120} width={520} yMin={0} />
           <div className="small muted" dir="ltr" style={{ marginTop: 8 }}>P(context | centre = "cat"), top 4:</div>
           <div className="chips">{top.map((x) => <span key={x.w} className="chip">{x.w} {x.v.toFixed(2)}</span>)}</div>
         </div>
@@ -253,15 +357,15 @@ function Playground() {
   return (
     <Card title={l("Try it: cosine similarity and analogies")} note={l(`These 2D points are hand placed (${t(ui.illustrative)}) so you can play with the geometry. Unlike the trained demo above, they are not learned. Real embeddings have hundreds to thousands of dimensions.`)}>
       <svg viewBox="0 0 600 340" width="100%" style={{ maxWidth: 600 }}>
-        <line x1={sx(-6)} x2={sx(7)} y1={sy(0)} y2={sy(0)} stroke="var(--line)" />
-        <line x1={sx(0)} x2={sx(0)} y1={sy(-6)} y2={sy(6)} stroke="var(--line)" />
+        <line x1={sx(-6)} x2={sx(7)} y1={sy(0)} y2={sy(0)} stroke="var(--axis)" />
+        <line x1={sx(0)} x2={sx(0)} y1={sy(-6)} y2={sy(6)} stroke="var(--axis)" />
         {[a, b].map((n, k) => (
           <line key={n + k} x1={sx(0)} y1={sy(0)} x2={sx(WORDS[n][0])} y2={sy(WORDS[n][1])} stroke={k ? "var(--accent2)" : "var(--accent)"} strokeWidth={2.5} />
         ))}
-        {names.map((n) => (
-          <g key={n} className="pt" onClick={() => setA(n)}>
-            <circle cx={sx(WORDS[n][0])} cy={sy(WORDS[n][1])} r={5} fill={n === a ? "var(--accent)" : n === b ? "var(--accent2)" : "var(--muted)"} />
-            <text x={sx(WORDS[n][0]) + 8} y={sy(WORDS[n][1]) + 4} fontSize="12" fill="var(--ink)">{n}</text>
+        {names.map((n) => <circle key={n} cx={sx(WORDS[n][0])} cy={sy(WORDS[n][1])} r={5.5} fill={n === a ? "var(--accent)" : n === b ? "var(--accent2)" : "var(--muted)"} />)}
+        {placeLabels(names.map((n) => ({ w: n, x: sx(WORDS[n][0]), y: sy(WORDS[n][1]) })), 600, 340).map((q) => (
+          <g key={q.w} className="pt" onClick={() => setA(q.w)}>
+            <text x={q.lx} y={q.ly} fontSize="13" fontWeight={q.w === a || q.w === b ? 700 : 500} fill="var(--ink)" stroke="var(--bg)" strokeWidth={3} paintOrder="stroke">{q.w}</text>
           </g>
         ))}
       </svg>
@@ -291,7 +395,7 @@ export function Embeddings() {
       <OneHot />
       <Walkthrough steps={steps} render={(i) => <Viz i={i} />} />
       <Card title={l("word2vec: learning E with a proxy task")} note={l("Mikolov et al., 2013, \"Efficient Estimation of Word Representations in Vector Space\".")}>
-        <Walkthrough steps={w2vSteps} render={() => <Arch />} />
+        <Walkthrough steps={w2vSteps} render={(i) => <Arch i={i} />} />
       </Card>
       <Pairs />
       <Train />
