@@ -1,5 +1,9 @@
 # LLM Mutoscope
 
+[![Deploy](https://github.com/sinachaichi/llm-mutoscope/actions/workflows/deploy.yml/badge.svg)](https://github.com/sinachaichi/llm-mutoscope/actions/workflows/deploy.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**Live site: https://sinachaichi.github.io/llm-mutoscope/**
+
 Interactive, visual lessons on Transformers and large language models.
 
 A mutoscope is the hand-cranked arcade machine you look into and turn a crank to watch a stack of pictures come alive. That is the idea here: look inside the model, turn the crank, and watch each step happen.
@@ -38,3 +42,7 @@ npm run build    # production build in dist/
 ```
 
 Built with React, Vite, TypeScript and KaTeX. The site is static and works under any path, for example GitHub Pages.
+
+## License
+
+[MIT](LICENSE).

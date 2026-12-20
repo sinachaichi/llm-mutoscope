@@ -2,6 +2,13 @@
   "name": "llm-mutoscope",
   "private": true,
   "version": "0.1.0",
+  "description": "Interactive, visual lessons on Transformers and large language models",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sinachaichi/llm-mutoscope.git"
+  },
+  "homepage": "https://sinachaichi.github.io/llm-mutoscope/",
   "type": "module",
   "scripts": {
     "dev": "vite",
