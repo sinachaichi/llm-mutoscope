@@ -4,6 +4,8 @@
 
 **Live site: https://sinachaichi.github.io/llm-mutoscope/**
 
+![Dragging the merge slider: the vocabulary grows, the sequence gets shorter, and the n×n comparison grid shrinks](docs/preview.gif)
+
 Interactive, visual lessons on Transformers and large language models.
 
 A mutoscope is the hand-cranked arcade machine you look into and turn a crank to watch a stack of pictures come alive. That is the idea here: look inside the model, turn the crank, and watch each step happen.
