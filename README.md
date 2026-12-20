@@ -4,7 +4,7 @@
 
 **Live site: https://sinachaichi.github.io/llm-mutoscope/**
 
-![Dragging the merge slider: the vocabulary grows, the sequence gets shorter, and the n×n comparison grid shrinks](docs/preview.gif)
+![A tour of the interactive lessons: BPE merges, word2vec training in the browser, a mixture-of-experts router, a compute-budget slider, rotary positions and sampling temperature](docs/preview.gif)
 
 Interactive, visual lessons on Transformers and large language models.
 
