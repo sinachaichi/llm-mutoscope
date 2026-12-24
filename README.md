@@ -26,6 +26,7 @@ Built so far:
 - **Session 2, Large Language Models:** model families, scaling laws, mixture of experts, rotary positions, cheaper attention, decoding, context and prompting.
 - **Session 3, LLM Training:** pretraining, data and long context, supervised fine-tuning, LoRA, reward models, RLHF and DPO, reasoning, and a real training pipeline.
 - **Session 4, Reinforcement Learning with LLMs:** the RL loop, policy gradients, baselines and credit, PPO (advantages and clipping), GRPO and its blind spots, on-policy distillation.
+- **Session 5, LLM Systems:** GPU memory, FlashAttention, data and model parallelism, latency and the roofline, KV cache and PagedAttention, smaller caches, speculative decoding.
 
 Later sessions are planned.
 

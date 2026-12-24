@@ -30,6 +30,14 @@ import { Clipping05 } from "./rl/05-clipping";
 import { Grpo06 } from "./rl/06-grpo";
 import { BlindSpots07 } from "./rl/07-blind-spots";
 import { Distill08 } from "./rl/08-distillation";
+import { Fit01 } from "./systems/01-fit";
+import { Flash02 } from "./systems/02-flash-attention";
+import { DataParallel03 } from "./systems/03-data-parallel";
+import { ModelParallel04 } from "./systems/04-model-parallel";
+import { Latency05 } from "./systems/05-latency";
+import { KvCache06 } from "./systems/06-kv-cache";
+import { SmallerCache07 } from "./systems/07-smaller-cache";
+import { Speculative08 } from "./systems/08-speculative";
 
 export interface Lesson {
   slug: string;
@@ -104,8 +112,22 @@ export const sessions: Session[] = [
       { slug: "8", title: l("On-policy distillation"), summary: l("A teacher grades the student's own tokens."), Body: Distill08 },
     ],
   },
+  {
+    id: "systems", num: 5, date: "Oct 30",
+    title: l("LLM Systems"),
+    topics: l("FlashAttention, parallelism, KV cache, speculative decoding"),
+    lessons: [
+      { slug: "1", title: l("Fit and fast"), summary: l("The GPU, its memories, and why size matters."), Body: Fit01 },
+      { slug: "2", title: l("FlashAttention"), summary: l("Exact attention with far fewer memory trips."), Body: Flash02 },
+      { slug: "3", title: l("Data parallelism"), summary: l("Split the batch, then stop storing copies."), Body: DataParallel03 },
+      { slug: "4", title: l("Model parallelism"), summary: l("Split the computation across GPUs."), Body: ModelParallel04 },
+      { slug: "5", title: l("Latency and the roofline"), summary: l("Prefill, decoding, and what limits speed."), Body: Latency05 },
+      { slug: "6", title: l("KV cache"), summary: l("Reuse keys and values, without wasting memory."), Body: KvCache06 },
+      { slug: "7", title: l("A smaller cache"), summary: l("Fewer and shorter vectors."), Body: SmallerCache07 },
+      { slug: "8", title: l("Speculative decoding"), summary: l("Draft fast, verify in parallel."), Body: Speculative08 },
+    ],
+  },
   ...[
-    [5, "Oct 30", "LLM Systems", "FlashAttention, KV cache, speculative decoding"],
     [6, "Nov 6", "AI Agents", "RAG, tool calling, MCP, coding agents"],
     [7, "Nov 13", "LLM Evaluation", "pass@k, LLM-as-a-judge, benchmarks"],
     [8, "Nov 20", "Diffusion LLMs", "Continuous, discrete and masked diffusion"],
