@@ -20,7 +20,13 @@ Every concept is something you can look at and, where it makes sense, play with:
 
 ## What is in it
 
-Session 1 (Transformers) is built: tokenization, word representations, RNNs and the road to attention, self-attention, the Transformer architecture, and a full example from text to next-token distribution. Later sessions are planned.
+Built so far:
+
+- **Session 1, Transformers:** tokenization, word representations, RNNs and the road to attention, self-attention, the Transformer architecture, and a full example from text to next-token distribution.
+- **Session 2, Large Language Models:** model families, scaling laws, mixture of experts, rotary positions, cheaper attention, decoding, context and prompting.
+- **Session 3, LLM Training:** pretraining, data and long context, supervised fine-tuning, LoRA, reward models, RLHF and DPO, reasoning, and a real training pipeline.
+
+Later sessions are planned.
 
 This is an unofficial study project. All explanations are written from scratch; the structure follows the public CME 295 syllabus.
 

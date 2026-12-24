@@ -14,6 +14,14 @@ import { Positions04 } from "./llms/04-positions";
 import { Efficiency05 } from "./llms/05-efficiency";
 import { Decoding06 } from "./llms/06-decoding";
 import { Prompting07 } from "./llms/07-prompting";
+import { Pretraining01 } from "./training/01-pretraining";
+import { Data02 } from "./training/02-data";
+import { Sft03 } from "./training/03-sft";
+import { Lora04 } from "./training/04-lora";
+import { Reward05 } from "./training/05-reward";
+import { Alignment06 } from "./training/06-alignment";
+import { Reasoning07 } from "./training/07-reasoning";
+import { Pipeline08 } from "./training/08-pipeline";
 
 export interface Lesson {
   slug: string;
@@ -58,8 +66,22 @@ export const sessions: Session[] = [
       { slug: "7", title: l("Context and prompting"), summary: l("Context windows, in-context learning, chain of thought, self-consistency."), Body: Prompting07 },
     ],
   },
+  {
+    id: "training", num: 3, date: "Oct 9",
+    title: l("LLM Training"),
+    topics: l("Pretraining, SFT, LoRA, RLHF/DPO, reasoning"),
+    lessons: [
+      { slug: "1", title: l("Pretraining"), summary: l("Predict the next token, everywhere at once."), Body: Pretraining01 },
+      { slug: "2", title: l("Data and long context"), summary: l("What goes in, model collapse, packing, knowledge cutoff."), Body: Data02 },
+      { slug: "3", title: l("Supervised fine-tuning"), summary: l("Teaching the model to answer."), Body: Sft03 },
+      { slug: "4", title: l("LoRA"), summary: l("Tuning with two thin matrices."), Body: Lora04 },
+      { slug: "5", title: l("Reward models"), summary: l("Turning human comparisons into a score."), Body: Reward05 },
+      { slug: "6", title: l("RLHF and DPO"), summary: l("Aligning the model with preferences."), Body: Alignment06 },
+      { slug: "7", title: l("Reasoning"), summary: l("Verifiable rewards, GRPO and distillation."), Body: Reasoning07 },
+      { slug: "8", title: l("A real pipeline"), summary: l("All the stages in one open model."), Body: Pipeline08 },
+    ],
+  },
   ...[
-    [3, "Oct 9", "LLM Training", "Pretraining, SFT, LoRA, RLHF/DPO"],
     [4, "Oct 16", "Reinforcement Learning with LLMs", "Policy gradients, PPO, GRPO"],
     [5, "Oct 30", "LLM Systems", "FlashAttention, KV cache, speculative decoding"],
     [6, "Nov 6", "AI Agents", "RAG, tool calling, MCP, coding agents"],
