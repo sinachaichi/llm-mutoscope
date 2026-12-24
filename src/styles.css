@@ -121,7 +121,7 @@ body.rv-on article :is(p, li, h2, h3, table, .walk-text, .q-text) { cursor: poin
 /* One sizing rule for every visual: wide charts share a common width and sit centred; grids are capped smaller. */
 
 /* keep content inside its card */
-.card svg[viewBox] { overflow: visible; }
+.card svg[viewBox]:not(.katex svg) { overflow: visible; }
 .katex-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 2px 0; }
 input[type="range"] { width: 100%; max-width: 100%; box-sizing: border-box; }
 .card .row { min-width: 0; }
@@ -129,5 +129,5 @@ input[type="range"] { width: 100%; max-width: 100%; box-sizing: border-box; }
 .card { overflow-wrap: break-word; }
 
 /* Every visual is drawn at its natural size (1 unit = 1px), so text is the same size everywhere; it only shrinks when the column is narrower. */
-.card svg[viewBox] { display: block; margin-inline: auto; height: auto; max-width: 100% !important; }
-.card svg[viewBox] text { font-weight: 500; }
+.card svg[viewBox]:not(.katex svg) { display: block; margin-inline: auto; height: auto; max-width: 100% !important; }
+.card svg[viewBox]:not(.katex svg) text { font-weight: 500; }

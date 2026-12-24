@@ -25,6 +25,7 @@ Built so far:
 - **Session 1, Transformers:** tokenization, word representations, RNNs and the road to attention, self-attention, the Transformer architecture, and a full example from text to next-token distribution.
 - **Session 2, Large Language Models:** model families, scaling laws, mixture of experts, rotary positions, cheaper attention, decoding, context and prompting.
 - **Session 3, LLM Training:** pretraining, data and long context, supervised fine-tuning, LoRA, reward models, RLHF and DPO, reasoning, and a real training pipeline.
+- **Session 4, Reinforcement Learning with LLMs:** the RL loop, policy gradients, baselines and credit, PPO (advantages and clipping), GRPO and its blind spots, on-policy distillation.
 
 Later sessions are planned.
 

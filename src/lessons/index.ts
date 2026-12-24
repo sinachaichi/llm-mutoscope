@@ -22,6 +22,14 @@ import { Reward05 } from "./training/05-reward";
 import { Alignment06 } from "./training/06-alignment";
 import { Reasoning07 } from "./training/07-reasoning";
 import { Pipeline08 } from "./training/08-pipeline";
+import { Loop01 } from "./rl/01-loop";
+import { PolicyGradient02 } from "./rl/02-policy-gradient";
+import { Problems03 } from "./rl/03-problems";
+import { Advantages04 } from "./rl/04-advantages";
+import { Clipping05 } from "./rl/05-clipping";
+import { Grpo06 } from "./rl/06-grpo";
+import { BlindSpots07 } from "./rl/07-blind-spots";
+import { Distill08 } from "./rl/08-distillation";
 
 export interface Lesson {
   slug: string;
@@ -81,8 +89,22 @@ export const sessions: Session[] = [
       { slug: "8", title: l("A real pipeline"), summary: l("All the stages in one open model."), Body: Pipeline08 },
     ],
   },
+  {
+    id: "rl", num: 4, date: "Oct 16",
+    title: l("Reinforcement Learning with LLMs"),
+    topics: l("Policy gradients, PPO, GRPO, on-policy distillation"),
+    lessons: [
+      { slug: "1", title: l("The RL loop"), summary: l("Policy, action and reward for a language model."), Body: Loop01 },
+      { slug: "2", title: l("Policy gradients"), summary: l("The log trick, REINFORCE and reusing a batch."), Body: PolicyGradient02 },
+      { slug: "3", title: l("Three problems"), summary: l("Noise, credit and runaway updates."), Body: Problems03 },
+      { slug: "4", title: l("PPO: advantages"), summary: l("A value function gives credit token by token."), Body: Advantages04 },
+      { slug: "5", title: l("PPO: small steps"), summary: l("Clipping and the KL penalty."), Body: Clipping05 },
+      { slug: "6", title: l("GRPO"), summary: l("A group of answers replaces the value model."), Body: Grpo06 },
+      { slug: "7", title: l("GRPO's blind spots"), summary: l("Length bias and missing credit."), Body: BlindSpots07 },
+      { slug: "8", title: l("On-policy distillation"), summary: l("A teacher grades the student's own tokens."), Body: Distill08 },
+    ],
+  },
   ...[
-    [4, "Oct 16", "Reinforcement Learning with LLMs", "Policy gradients, PPO, GRPO"],
     [5, "Oct 30", "LLM Systems", "FlashAttention, KV cache, speculative decoding"],
     [6, "Nov 6", "AI Agents", "RAG, tool calling, MCP, coding agents"],
     [7, "Nov 13", "LLM Evaluation", "pass@k, LLM-as-a-judge, benchmarks"],
