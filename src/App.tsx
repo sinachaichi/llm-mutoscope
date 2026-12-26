@@ -4,6 +4,8 @@ import { ui, useI18n } from "./i18n";
 import { findLesson, sessions } from "./lessons";
 import { Bidi } from "./components/ui";
 import { Review } from "./components/Review";
+import { About } from "./About";
+import { LINKEDIN, PROFILE, REPO } from "./links";
 
 const read = (): Record<string, boolean> => {
   try { return JSON.parse(localStorage.getItem("done") || "{}"); } catch { return {}; }
@@ -66,6 +68,7 @@ export function App() {
         <div className="brand" onClick={() => go("")}>
           <Logo /> {t(ui.appName)}
         </div>
+        <a href="#/about" className={"lesson-link" + (route[0] === "about" ? " on" : "")} style={{ marginBottom: 14 }}>About and contact</a>
         {sessions.map((s) => (
           <div key={s.id} className={"sess" + (s.lessons.length ? "" : " locked")}>
             <div className="sess-title">
@@ -80,7 +83,6 @@ export function App() {
             ))}
           </div>
         ))}
-        <a href="#/about" className={"lesson-link" + (route[0] === "about" ? " on" : "")} style={{ marginTop: 14 }}>About and contact</a>
       </aside>
 
       <main className="main">
@@ -88,6 +90,13 @@ export function App() {
           <button className="pill menu-btn" aria-label="menu" onClick={() => setMenu(true)}>☰</button>
           {found && (new URLSearchParams(location.search).has("review") || localStorage.getItem("review-mode") === "1") && <Review lesson={`${found.session.id}/${found.lesson.slug}`} />}
           <button className="pill" onClick={() => setDark(!dark)}>{dark ? t(ui.light) : t(ui.dark)}</button>
+          <a className={"pill about-btn" + (route[0] === "about" ? " rv-active" : "")} href="#/about">About</a>
+          <a className="pill icon-btn" href={PROFILE} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" /></svg>
+          </a>
+          <a className="pill icon-btn" href={LINKEDIN} target="_blank" rel="noreferrer" aria-label="LinkedIn" title="LinkedIn">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden><path d="M0 1.15C0 .51.53 0 1.18 0h13.64C15.47 0 16 .51 16 1.15v13.7c0 .64-.53 1.15-1.18 1.15H1.18C.53 16 0 15.49 0 14.85V1.15zM4.94 13.4V6.17H2.54v7.23h2.4zM3.74 5.18c.84 0 1.36-.55 1.36-1.25-.02-.71-.52-1.25-1.34-1.25-.82 0-1.36.54-1.36 1.25 0 .7.52 1.25 1.33 1.25h.01zM8.66 13.4V9.36c0-.22.02-.43.08-.59.17-.43.57-.88 1.23-.88.87 0 1.22.66 1.22 1.64v3.87h2.4V9.25c0-2.22-1.18-3.25-2.76-3.25-1.27 0-1.85.7-2.17 1.19v.02h-.02l.02-.02V6.17h-2.4c.03.68 0 7.23 0 7.23h2.4z" /></svg>
+          </a>
         </div>
 
         {route[0] === "about" ? (
@@ -109,36 +118,6 @@ export function App() {
         <div className="foot">{t(ui.disclaimer)} <a href="#/about">About</a> · <a href={LINKEDIN} target="_blank" rel="noreferrer">LinkedIn</a> · <a href={REPO} target="_blank" rel="noreferrer">GitHub</a></div>
       </main>
     </div>
-  );
-}
-
-const LINKEDIN = "https://www.linkedin.com/in/sinachaichi/";
-const REPO = "https://github.com/sinachaichi/llm-mutoscope";
-
-function About() {
-  return (
-    <article>
-      <h1>About this site</h1>
-      <p className="lead">A mutoscope is the arcade machine you look into, turning a crank to watch a stack of pictures come alive. This site tries to do the same for how language models work.</p>
-      <section className="card">
-        <h3>Why it exists</h3>
-        <p>I learn best by picturing things. I watched Stanford's <a href="https://cme295.stanford.edu/" target="_blank" rel="noreferrer">CME 295</a> course on Transformers and LLMs and liked it, and I wanted to see what more there was to understand. So I decided to make my own learning visual, one lesson at a time. Maybe it helps other people who learn the way I do.</p>
-      </section>
-      <section className="card">
-        <h3>How the lessons are written</h3>
-        <ul>
-          <li><b>Picture first.</b> Every idea is something you can look at, and where it makes sense, change with a slider or a text box.</li>
-          <li><b>Real numbers.</b> Values come from code that is tested in the repository. Anything made up only to show an idea is labeled illustrative.</li>
-          <li><b>One step at a time.</b> A lesson only uses what an earlier lesson, or an earlier part of the same one, has already explained.</li>
-          <li><b>Correct before clever.</b> If something is wrong or unclear, I want to know.</li>
-        </ul>
-        <p>This is an unofficial study project. The explanations are written from scratch and the structure follows the public CME 295 syllabus. It was built with the help of Claude Code.</p>
-      </section>
-      <section className="card">
-        <h3>Contact and contributing</h3>
-        <p>Found a mistake, or a paragraph that lost you? Open an issue on <a href={REPO + "/issues"} target="_blank" rel="noreferrer">GitHub</a>, or send a pull request with a fix or a new visual (see the README for how). You can also reach me on <a href={LINKEDIN} target="_blank" rel="noreferrer">LinkedIn</a>.</p>
-      </section>
-    </article>
   );
 }
 

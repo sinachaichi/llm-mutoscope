@@ -38,6 +38,14 @@ import { Latency05 } from "./systems/05-latency";
 import { KvCache06 } from "./systems/06-kv-cache";
 import { SmallerCache07 } from "./systems/07-smaller-cache";
 import { Speculative08 } from "./systems/08-speculative";
+import { WhyRag01 } from "./agents/01-rag";
+import { Search02 } from "./agents/02-search";
+import { Ranking03 } from "./agents/03-ranking";
+import { Tools04 } from "./agents/04-tools";
+import { Mcp05 } from "./agents/05-mcp";
+import { Cost06 } from "./agents/06-cost";
+import { Agent07 } from "./agents/07-agent";
+import { Coding08 } from "./agents/08-coding";
 
 export interface Lesson {
   slug: string;
@@ -127,8 +135,22 @@ export const sessions: Session[] = [
       { slug: "8", title: l("Speculative decoding"), summary: l("Draft fast, verify in parallel."), Body: Speculative08 },
     ],
   },
+  {
+    id: "agents", num: 6, date: "Nov 6",
+    title: l("AI Agents"),
+    topics: l("RAG, tool calling, MCP, coding agents"),
+    lessons: [
+      { slug: "1", title: l("Why RAG"), summary: l("What a plain model misses, and fetching the right pieces."), Body: WhyRag01 },
+      { slug: "2", title: l("Finding candidates"), summary: l("Meaning, keywords and ways to improve both."), Body: Search02 },
+      { slug: "3", title: l("Ranking and measuring"), summary: l("Re-rank, then score the result."), Body: Ranking03 },
+      { slug: "4", title: l("Tool calling"), summary: l("The model writes the call, your program runs it."), Body: Tools04 },
+      { slug: "5", title: l("Many tools and MCP"), summary: l("Conflicts, routers and one shared protocol."), Body: Mcp05 },
+      { slug: "6", title: l("Keeping the bill low"), summary: l("Order the prompt so the cache can be reused."), Body: Cost06 },
+      { slug: "7", title: l("Agents and ReAct"), summary: l("Observe, plan, act, and agents that talk."), Body: Agent07 },
+      { slug: "8", title: l("Context and coding agents"), summary: l("Compaction, memory, skills and subagents."), Body: Coding08 },
+    ],
+  },
   ...[
-    [6, "Nov 6", "AI Agents", "RAG, tool calling, MCP, coding agents"],
     [7, "Nov 13", "LLM Evaluation", "pass@k, LLM-as-a-judge, benchmarks"],
     [8, "Nov 20", "Diffusion LLMs", "Continuous, discrete and masked diffusion"],
     [9, "Dec 4", "Trending Topics", "Multimodality, ViT, looped Transformers"],

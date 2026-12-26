@@ -27,6 +27,7 @@ Built so far:
 - **Session 3, LLM Training:** pretraining, data and long context, supervised fine-tuning, LoRA, reward models, RLHF and DPO, reasoning, and a real training pipeline.
 - **Session 4, Reinforcement Learning with LLMs:** the RL loop, policy gradients, baselines and credit, PPO (advantages and clipping), GRPO and its blind spots, on-policy distillation.
 - **Session 5, LLM Systems:** GPU memory, FlashAttention, data and model parallelism, latency and the roofline, KV cache and PagedAttention, smaller caches, speculative decoding.
+- **Session 6, AI Agents:** RAG, search and re-ranking with retrieval metrics, tool calling, MCP, prompt caching, the ReAct loop and A2A, context compaction, memory and coding agents.
 
 Later sessions are planned.
 
