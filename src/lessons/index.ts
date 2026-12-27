@@ -51,6 +51,14 @@ const Mcp05 = load(() => import("./agents/05-mcp"), "Mcp05");
 const Cost06 = load(() => import("./agents/06-cost"), "Cost06");
 const Agent07 = load(() => import("./agents/07-agent"), "Agent07");
 const Coding08 = load(() => import("./agents/08-coding"), "Coding08");
+const Humans01 = load(() => import("./eval/01-humans"), "Humans01");
+const Rules02 = load(() => import("./eval/02-rules"), "Rules02");
+const Judge03 = load(() => import("./eval/03-judge"), "Judge03");
+const Bias04 = load(() => import("./eval/04-bias"), "Bias04");
+const AgentEval05 = load(() => import("./eval/05-agents"), "AgentEval05");
+const Benchmarks06 = load(() => import("./eval/06-benchmarks"), "Benchmarks06");
+const Trust07 = load(() => import("./eval/07-trust"), "Trust07");
+const Practice08 = load(() => import("./eval/08-practice"), "Practice08");
 
 export interface Lesson {
   slug: string;
@@ -155,8 +163,22 @@ export const sessions: Session[] = [
       { slug: "8", title: l("Context and coding agents"), summary: l("Compaction, memory, skills and subagents."), Body: Coding08 },
     ],
   },
+  {
+    id: "eval", num: 7, date: "Nov 13",
+    title: l("LLM Evaluation"),
+    topics: l("pass@k, LLM-as-a-judge, benchmarks"),
+    lessons: [
+      { slug: "1", title: l("Judging by people"), summary: l("Why evaluation is hard, and how much raters agree."), Body: Humans01 },
+      { slug: "2", title: l("Scoring by rule"), summary: l("Tests, pass@k and word overlap."), Body: Rules02 },
+      { slug: "3", title: l("LLM-as-a-Judge"), summary: l("Let a model grade, then check the grader."), Body: Judge03 },
+      { slug: "4", title: l("Judge biases"), summary: l("Position, length and self-preference."), Body: Bias04 },
+      { slug: "5", title: l("Where agents fail"), summary: l("The call, the tool or the answer."), Body: AgentEval05 },
+      { slug: "6", title: l("Benchmarks"), summary: l("What popular scores are made of."), Body: Benchmarks06 },
+      { slug: "7", title: l("Can we trust the scores?"), summary: l("Benchmaxxing, cheating and cost."), Body: Trust07 },
+      { slug: "8", title: l("Votes and best practices"), summary: l("Elo ratings and building your own evaluation."), Body: Practice08 },
+    ],
+  },
   ...[
-    [7, "Nov 13", "LLM Evaluation", "pass@k, LLM-as-a-judge, benchmarks"],
     [8, "Nov 20", "Diffusion LLMs", "Continuous, discrete and masked diffusion"],
     [9, "Dec 4", "Trending Topics", "Multimodality, ViT, looped Transformers"],
   ].map(([num, date, en, ten]) => ({

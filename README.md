@@ -28,6 +28,7 @@ Built so far:
 - **Session 4, Reinforcement Learning with LLMs:** the RL loop, policy gradients, baselines and credit, PPO (advantages and clipping), GRPO and its blind spots, on-policy distillation.
 - **Session 5, LLM Systems:** GPU memory, FlashAttention, data and model parallelism, latency and the roofline, KV cache and PagedAttention, smaller caches, speculative decoding.
 - **Session 6, AI Agents:** RAG, search and re-ranking with retrieval metrics, tool calling, MCP, prompt caching, the ReAct loop and A2A, context compaction, memory and coding agents.
+- **Session 7, LLM Evaluation:** human ratings and agreement, pass@k, BLEU and ROUGE, LLM-as-a-judge and its biases, agent failures, benchmarks and their limits, Elo ratings.
 
 Later sessions are planned.
 
