@@ -29,6 +29,7 @@ Built so far:
 - **Session 5, LLM Systems:** GPU memory, FlashAttention, data and model parallelism, latency and the roofline, KV cache and PagedAttention, smaller caches, speculative decoding.
 - **Session 6, AI Agents:** RAG, search and re-ranking with retrieval metrics, tool calling, MCP, prompt caching, the ReAct loop and A2A, context compaction, memory and coding agents.
 - **Session 7, LLM Evaluation:** human ratings and agreement, pass@k, BLEU and ROUGE, LLM-as-a-judge and its biases, agent failures, benchmarks and their limits, Elo ratings.
+- **Session 8, Diffusion LLMs:** noising and denoising, diffusion on embeddings, masked diffusion and its loss, generation and remasking, speed-ups, the gap to autoregressive models.
 
 Later sessions are planned.
 

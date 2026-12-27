@@ -59,6 +59,14 @@ const AgentEval05 = load(() => import("./eval/05-agents"), "AgentEval05");
 const Benchmarks06 = load(() => import("./eval/06-benchmarks"), "Benchmarks06");
 const Trust07 = load(() => import("./eval/07-trust"), "Trust07");
 const Practice08 = load(() => import("./eval/08-practice"), "Practice08");
+const WhyDiffusion01 = load(() => import("./diffusion/01-why"), "WhyDiffusion01");
+const Images02 = load(() => import("./diffusion/02-images"), "Images02");
+const Continuous03 = load(() => import("./diffusion/03-embeddings"), "Continuous03");
+const Masking04 = load(() => import("./diffusion/04-masking"), "Masking04");
+const Training05 = load(() => import("./diffusion/05-training"), "Training05");
+const Generate06 = load(() => import("./diffusion/06-generate"), "Generate06");
+const Speed07 = load(() => import("./diffusion/07-speed"), "Speed07");
+const Gap08 = load(() => import("./diffusion/08-gap"), "Gap08");
 
 export interface Lesson {
   slug: string;
@@ -178,8 +186,22 @@ export const sessions: Session[] = [
       { slug: "8", title: l("Votes and best practices"), summary: l("Elo ratings and building your own evaluation."), Body: Practice08 },
     ],
   },
+  {
+    id: "diffusion", num: 8, date: "Nov 20",
+    title: l("Diffusion LLMs"),
+    topics: l("Continuous, discrete and masked diffusion"),
+    lessons: [
+      { slug: "1", title: l("Beyond one token at a time"), summary: l("What autoregression costs, and the draft-to-final idea."), Body: WhyDiffusion01 },
+      { slug: "2", title: l("Diffusion for images"), summary: l("Add noise, then learn to remove it."), Body: Images02 },
+      { slug: "3", title: l("Diffusion on embeddings"), summary: l("Noise the vectors, round back to words."), Body: Continuous03 },
+      { slug: "4", title: l("Masking as noise"), summary: l("Discrete diffusion with [MASK]."), Body: Masking04 },
+      { slug: "5", title: l("Training a diffusion LLM"), summary: l("Fill the blanks, and why that is the loss."), Body: Training05 },
+      { slug: "6", title: l("Generating text"), summary: l("Coarse to fine, and fixing mistakes."), Body: Generate06 },
+      { slug: "7", title: l("Making it fast"), summary: l("Caching, blocks and fewer steps."), Body: Speed07 },
+      { slug: "8", title: l("Quality gap and outlook"), summary: l("Training signal, and pairing with AR models."), Body: Gap08 },
+    ],
+  },
   ...[
-    [8, "Nov 20", "Diffusion LLMs", "Continuous, discrete and masked diffusion"],
     [9, "Dec 4", "Trending Topics", "Multimodality, ViT, looped Transformers"],
   ].map(([num, date, en, ten]) => ({
     id: `s${num}`, num: num as number, date: date as string, title: l(en as string), topics: l(ten as string), lessons: [] as Lesson[],
