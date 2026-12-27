@@ -1,39 +1,36 @@
 import { useMemo, useState } from "react";
-import { Card, Heatmap, Rich, Tex } from "../../components/ui";
+import { Card, Heatmap, Tex, TexRow } from "../../components/ui";
 import { mulberry32 } from "../../lib/nn";
 import { frobenius, fullParams, loraParams, lowRank } from "../../lib/train";
-import { fmtSI, P, Pill, Range, Small } from "../llms/kit";
+import { fmtSI, P, Range, Small } from "../llms/kit";
+import { Chip, Flow, Stack } from "../rl/parts";
 
 /* ---------- parameter count ---------- */
-const DIMS = [1024, 4096, 8192];
 function Count() {
-  const [d, setD] = useState(4096);
-  const [r, setR] = useState(16);
-  const full = fullParams(d, d), lora = loraParams(d, d, r);
-  const s = 120 + 30 * Math.log2(d / 1024); // side of the square, grows with d
-  const t = Math.max(5, (r / d) * s * 10);
+  const d = 4096;
   const box = (x: number, w: number, h: number, fill: string, label: string) => (
     <g>
-      <rect x={x} y={110 - h / 2} width={w} height={h} rx={3} fill={fill} stroke="var(--axis)" />
-      <text x={x + w / 2} y={110 + h / 2 + 16} textAnchor="middle" fontSize="12" fill="var(--muted)">{label}</text>
+      <rect x={x} y={70 - h / 2} width={w} height={h} rx={3} fill={fill} stroke="var(--axis)" />
+      <text x={x + w / 2} y={142} textAnchor="middle" fontSize="12" fill="var(--muted)">{label}</text>
     </g>
   );
   return (
-    <Card title={{ en: "Try it: a big update built from two thin matrices" }} note={{ en: "One weight matrix of a layer. The thickness of B and A is drawn larger than scale so it can be seen." }}>
+    <Card title={{ en: "A big update built from two thin matrices" }} note={{ en: "One square weight matrix with d = 4096. The thickness of B and A is drawn larger than scale so it can be seen." }}>
       <P t="The pretrained model already knows a lot; tuning only nudges it. **LoRA** (low-rank adaptation) freezes the original weights $W_0$ and learns only a correction written as the product of two thin matrices of **rank** $r$:" />
-      <Tex block>{"W=\\underbrace{W_0}_{\\text{frozen}}+\\underbrace{B\\,A}_{\\text{trained}},\\qquad B\\in\\mathbb{R}^{d\\times r},\\;A\\in\\mathbb{R}^{r\\times d}"}</Tex>
-      <svg viewBox="0 0 600 240" width="100%" style={{ direction: "ltr" }}>
-        {box(20, s, s, "var(--panel)", "W₀ (d × d), frozen")}
-        <text x={232} y={115} textAnchor="middle" fontSize="20" fill="var(--muted)">+</text>
-        {box(265, t, s, "var(--accent)", "B (d × r)")}
-        <text x={355} y={115} textAnchor="middle" fontSize="18" fill="var(--muted)">×</text>
-        {box(385, s, t, "var(--accent)", "A (r × d)")}
+      <TexRow>{["W=\\underbrace{W_0}_{\\text{frozen}}+\\underbrace{B\\,A}_{\\text{trained}}", "B\\in\\mathbb{R}^{d\\times r},\\;A\\in\\mathbb{R}^{r\\times d}"]}</TexRow>
+      <svg role="img" aria-label="A large square matrix, plus a tall thin matrix times a wide thin matrix" viewBox="0 0 330 150" width="100%" style={{ direction: "ltr" }}>
+        {box(8, 110, 110, "var(--panel)", "W₀ (d × d)")}
+        <text x={134} y={76} textAnchor="middle" fontSize="20" fill="var(--muted)">+</text>
+        {box(160, 16, 110, "var(--accent)", "B (d × r)")}
+        <text x={193} y={76} textAnchor="middle" fontSize="18" fill="var(--muted)">×</text>
+        {box(212, 110, 16, "var(--accent)", "A (r × d)")}
       </svg>
-      <div className="row">
-        <div className="row" style={{ gap: 6 }}>{DIMS.map((x) => <Pill key={x} on={d === x} onClick={() => setD(x)}>d = {x}</Pill>)}</div>
-        <Range label="rank $r$" value={r} min={1} max={128} onChange={setR} />
-      </div>
-      <p style={{ marginBottom: 0 }}><Rich text={`Full update: $d^2$ = **${fmtSI(full)}** numbers. LoRA: $2dr$ = **${fmtSI(lora)}**, which is **${((100 * lora) / full).toFixed(1)}%**.`} /></p>
+      <table className="mat" dir="ltr" style={{ width: "100%" }}>
+        <thead><tr><th>rank <Tex>r</Tex></th><th>full update <Tex>{"d^2"}</Tex></th><th>LoRA <Tex>{"2dr"}</Tex></th><th>share</th></tr></thead>
+        <tbody>
+          {[8, 16, 64].map((r) => <tr key={r}><td>{r}</td><td>{fmtSI(fullParams(d, d))}</td><td>{fmtSI(loraParams(d, d, r))}</td><td><b>{((100 * loraParams(d, d, r)) / fullParams(d, d)).toFixed(1)}%</b></td></tr>)}
+        </tbody>
+      </table>
     </Card>
   );
 }
@@ -69,23 +66,14 @@ function Approx() {
 /* ---------- swapping adapters ---------- */
 const ADAPTERS = ["spam detection", "sentiment", "translation"];
 function Swap() {
-  const [i, setI] = useState(0);
-  const colors = ["var(--accent)", "var(--accent2)", "var(--accent3)"];
   return (
-    <Card title={{ en: "Try it: one base model, many small adapters" }}>
+    <Card title={{ en: "One base model, many small adapters" }}>
       <P t="Because $W_0$ never changes, each task only needs to store its own $B$ and $A$. Switching task means swapping these small matrices." />
-      <div className="row" style={{ gap: 6 }}>{ADAPTERS.map((a, k) => <Pill key={a} on={i === k} onClick={() => setI(k)}>{a}</Pill>)}</div>
-      <svg viewBox="0 0 520 110" width="100%" style={{ direction: "ltr" }}>
-        <rect x={20} y={15} width={220} height={80} rx={8} fill="var(--panel)" stroke="var(--axis)" />
-        <text x={130} y={60} textAnchor="middle" fontSize="12" fill="var(--ink)">W₀ (shared, stored once)</text>
-        <text x={265} y={60} textAnchor="middle" fontSize="18" fill="var(--muted)">+</text>
-        {ADAPTERS.map((a, k) => (
-          <g key={a} opacity={i === k ? 1 : 0.25}>
-            <rect x={300} y={8 + k * 33} width={190} height={28} rx={6} fill={colors[k]} />
-            <text x={395} y={27 + k * 33} textAnchor="middle" fontSize="12" fill="#fff">B, A for {a}</text>
-          </g>
-        ))}
-      </svg>
+      <Stack>
+        <Flow><Chip>W₀: shared, stored once</Chip></Flow>
+        <div className="small muted">+ one of</div>
+        <Flow>{ADAPTERS.map((a, k) => <Chip key={a} tone={(["a", "b", "c"] as const)[k]}>B, A for {a}</Chip>)}</Flow>
+      </Stack>
       <Small t="The first LoRA paper adapted the matrices inside self-attention. The current advice is to include the feed-forward matrices too, where most of the parameters are. Other parameter-efficient methods include prefix tuning and adapters. A single general assistant usually does not use per-task weights: it is one model trained on everything." />
     </Card>
   );

@@ -49,7 +49,7 @@ function Router() {
           );
         })}
       </div>
-      <p style={{ marginTop: 10, marginBottom: 4 }}><Rich text={`Output $\\hat y=\\sum_{i}g_i\\,E_i(x)$ over the ${dense ? "8" : k} expert${dense || k > 1 ? "s" : ""} that run, for $x=${v2(x)}$: $\\hat y=${v2(y)}$.`} /></p>
+      <p style={{ marginTop: 10, marginBottom: 4 }}><Rich text={`Output $\\hat y=\\sum_{i}w_i\\,E_i(x)$ over the ${dense ? "8" : k} expert${dense || k > 1 ? "s" : ""} that run, where the weights $w_i$ are their gates rescaled to add to 1. For $x=${v2(x)}$: $\\hat y=${v2(y)}$.`} /></p>
       <Small t={`Experts that run: **${r.chosen.length} of ${N_EXP}**, so the expert layer does about ${Math.round((r.chosen.length / N_EXP) * 100)}% of the work of running all of them, while holding all ${N_EXP} experts' parameters.`} />
       <div className="small muted" dir="ltr" style={{ margin: "14px 0 4px" }}>The router decides for every token separately (dark = this expert runs for this token)</div>
       <MaskGrid m={grid} labels={SENT} colLabels={Array.from({ length: N_EXP }, (_, i) => String(i + 1))} cell={32} hi={tok} />
@@ -104,20 +104,22 @@ function Collapse() {
 }
 
 /* ---------- trends ---------- */
-const PRESETS: [string, number, number, number][] = [
-  ["8 experts, 2 active (2024-style)", 8, 2, 0],
-  ["64 experts, 6 active, 2 shared", 64, 6, 2],
-  ["256 experts, 8 active, 1 shared", 256, 8, 1],
-  ["384 experts, 8 active", 384, 8, 0],
+const DESIGNS: [string, number, number, number][] = [
+  ["2024 style", 8, 2, 0],
+  ["larger", 64, 6, 2],
+  ["recent", 256, 8, 1],
+  ["recent", 384, 8, 1],
 ];
 function Trends() {
-  const [i, setI] = useState(2);
-  const [, N, k, s] = PRESETS[i];
   return (
-    <Card title={{ en: "Try it: recent designs" }} note={{ en: "Assuming equal-sized experts. The last two presets follow the order of magnitude of recent large open models." }}>
-      <div className="row" style={{ gap: 8 }}>{PRESETS.map((p, j) => <Pill key={j} on={i === j} onClick={() => setI(j)}>{p[0]}</Pill>)}</div>
-      <p style={{ marginTop: 10, marginBottom: 4 }}><Rich text={`Routed experts: **${N}**, chosen per token: **${k}**, always-on shared experts: **${s}**. Experts that run for each token: $${k}+${s}=${k + s}$ of $${N}+${s}=${N + s}$, that is **${(((k + s) / (N + s)) * 100).toFixed(1)}%** of the expert parameters.`} /></p>
-      <Small t="More, smaller experts give the router finer choices, so each can specialise more. A shared expert holds what every token needs, so the routed experts do not each have to relearn it." />
+    <Card title={{ en: "Recent designs" }} note={{ en: "Assuming equal-sized experts. The last two rows follow the order of magnitude of recent large open models." }}>
+      <table className="mat" dir="ltr" style={{ width: "100%" }}>
+        <thead><tr><th style={{ textAlign: "start" }}>design</th><th>routed experts</th><th>chosen per token</th><th>shared</th><th>experts that run</th></tr></thead>
+        <tbody>
+          {DESIGNS.map(([name, N, k, s]) => <tr key={N}><th style={{ textAlign: "start" }}>{name}</th><td>{N}</td><td>{k}</td><td>{s}</td><td>{(((k + s) / (N + s)) * 100).toFixed(1)}%</td></tr>)}
+        </tbody>
+      </table>
+      <Small t="More, smaller experts give the router finer choices, so each can specialise more. A shared expert runs for every token and holds what every token needs, so the routed experts do not each have to relearn it." />
     </Card>
   );
 }
@@ -126,7 +128,7 @@ export function Moe03() {
   return (
     <>
       <Card>
-        <P t="The previous lesson showed that a bigger model is a better model. But a bigger model also does more arithmetic for every token it reads or writes. Does a token really need *all* the parameters? Think of a room of specialists: a maths question does not have to be put to everyone." />
+        <P t="The previous lesson showed that, given enough data and compute, a bigger model is a better model. But a bigger model also does more arithmetic for every token it reads or writes. Does a token really need *all* the parameters? Think of a room of specialists: a maths question does not have to be put to everyone. (The picture is loose: real experts do not usually sort themselves neatly by topic.)" />
         <P t="That is the idea of a **mixture of experts** (MoE), older than LLMs. There are several **experts**, and a small network called the **router** (or gate) looks at the input and decides which experts to use and how much to trust each. In a *dense* MoE every expert still runs, just with different weights, so nothing is saved. In a *sparse* MoE only the top $k$ experts run and the rest are ignored; that is the kind used in LLMs. The output is the weighted sum of the chosen experts' outputs." last />
       </Card>
       <Router />

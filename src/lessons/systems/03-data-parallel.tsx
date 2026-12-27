@@ -1,24 +1,24 @@
 import { useState } from "react";
-import { Card, l, Walkthrough } from "../../components/ui";
+import { Card } from "../../components/ui";
 import { trainingMemory } from "../../lib/systems";
 import { P, Pill, Range, Small } from "../llms/kit";
-import { Chip, Flow, Stack } from "../rl/parts";
+import { Chip, Stack } from "../rl/parts";
 
-function Dp({ i }: { i: number }) {
+function Dp() {
   return (
     <Stack>
-      <Chip tone="c">one batch of data</Chip>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, width: "100%", maxWidth: 440, textAlign: "center" }}>
+      <Chip tone="c">one batch of data, divided into three parts</Chip>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, width: "100%", maxWidth: 440, textAlign: "center" }}>
         {[1, 2, 3].map((g) => (
-          <div key={g} style={{ border: "1.5px solid var(--axis)", borderRadius: 10, padding: 8, display: "flex", flexDirection: "column", gap: 8 }}>
-            <b className="small">GPU {g}</b>
-            <Chip tone={i >= 1 ? "c" : undefined} dim={i < 1}>part {g}</Chip>
+          <div key={g} className="small" style={{ border: "1.5px solid var(--axis)", borderRadius: 10, padding: "8px 2px", display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+            <b>GPU {g}</b>
+            <Chip tone="c">part {g}</Chip>
             <Chip tone="a">model</Chip>
-            <Chip tone="b" dim={i < 2}>gradient {g}</Chip>
+            <Chip tone="b">grad {g}</Chip>
           </div>
         ))}
       </div>
-      <div style={{ visibility: i >= 3 ? "visible" : "hidden" }}><Chip tone="b">⇄ average the gradients, then every copy updates the same way</Chip></div>
+      <Chip tone="b">⇄ average the gradients</Chip>
     </Stack>
   );
 }
@@ -57,19 +57,13 @@ export function DataParallel03() {
       <Card>
         <P t="One GPU is not enough, so we use many. The first way is to split the **data**: this is **data parallelism (DP)**." last />
       </Card>
-      <Walkthrough
-        steps={[
-          { text: l("Every GPU gets its own **copy of the model**.") },
-          { text: l("The batch is divided: each GPU gets a different part.") },
-          { text: l("Each runs its own forward and backward pass, producing its own gradient.") },
-          { text: l("The GPUs **communicate** to combine the gradients, so all copies stay identical.") },
-        ]}
-        render={(i) => <Dp i={i} />}
-      />
+      <Card title={{ en: "Split the data" }}>
+        <Dp />
+        <P t="Every GPU gets its own **copy of the model**, and the batch is divided among them. Each runs its own forward and backward pass, producing its own gradient (grad). The GPUs then **communicate** to combine the gradients, so every copy updates the same way and all copies stay identical." last />
+      </Card>
       <Zero />
       <Card title={{ en: "Is this model parallelism?" }}>
-        <Flow><Chip tone="a">ZeRO: storage is split</Chip><Chip>each GPU still computes the whole model on its data</Chip></Flow>
-        <Small t="No. In ZeRO only the storage is shared out. Splitting the **computation** of the model is a different idea, and the next lesson." />
+        <P t="No. In ZeRO only the storage is shared out: each GPU still computes the whole model on its data. Splitting the **computation** of the model is a different idea, and the next lesson." last />
       </Card>
     </>
   );

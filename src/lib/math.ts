@@ -54,4 +54,3 @@ export function layerNorm(x: Vec, eps = 1e-5): Vec {
   return x.map((t) => (t - mean) / Math.sqrt(v + eps));
 }
 
-export const fmt = (x: number, d = 2) => (x === -Infinity ? "-inf" : x.toFixed(d));

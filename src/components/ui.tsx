@@ -1,6 +1,6 @@
 import katex from "katex";
 import "katex/dist/katex.min.css";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, useSyncExternalStore, type ReactNode, useLayoutEffect, useRef } from "react";
 import { ui, useI18n, type L } from "../i18n";
 
 export function Tex({ children, block = false }: { children: string; block?: boolean }) {
@@ -8,9 +8,39 @@ export function Tex({ children, block = false }: { children: string; block?: boo
     () => katex.renderToString(children, { displayMode: block, throwOnError: false }),
     [children, block],
   );
-  return <span className={block ? "tex-block" : "tex"} dir="ltr" dangerouslySetInnerHTML={{ __html: html }} />;
+  const ref = useRef<HTMLSpanElement>(null);
+  // a formula that is a little too wide for its column shrinks to fit; a much wider one then scrolls
+  useLayoutEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>(".katex-display");
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = "";
+      const room = el.clientWidth / el.scrollWidth;
+      if (room < 1) el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * Math.max(0.8, room) + "px";
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    const ro = new ResizeObserver(fit);
+    ro.observe(ref.current!);
+    return () => ro.disconnect();
+  }, [html]);
+  return <span ref={ref} className={block ? "tex-block" : "tex"} dir="ltr" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
+/** Short formulas side by side; on a narrow screen they go under each other. */
+export function TexRow({ children }: { children: string[] }) {
+  return <div className="tex-row" dir="ltr">{children.map((x) => <Tex key={x} block>{x}</Tex>)}</div>;
+}
+
+
+const PHONE = "(max-width: 600px)";
+/** True on phone-wide screens, for diagrams that need a different layout there. */
+export function useNarrow() {
+  return useSyncExternalStore(
+    (on) => { const m = matchMedia(PHONE); m.addEventListener("change", on); return () => m.removeEventListener("change", on); },
+    () => matchMedia(PHONE).matches,
+  );
+}
 
 /** Text passthrough (kept so call sites can wrap text that may mix scripts). */
 export function Bidi({ text }: { text: string }) {
@@ -163,7 +193,8 @@ export function BarChart({
   values: number[]; labels?: string[]; height?: number; log?: boolean; min?: number; max?: number; highlight?: number; color?: string; unit?: string;
 }) {
   const height = Math.max(h0, 140);
-  const w = Math.max(520, values.length * 22);
+  const narrow = useNarrow();
+  const w = values.length <= 6 ? 320 : narrow ? 330 : Math.max(520, values.length * 22);
   const maxLab = Math.max(0, ...(labels ?? []).map((x) => x.length));
   const rot = !!labels && values.length <= 24 && maxLab * 6.2 > (w - 20) / values.length;
   const lp = rot ? Math.min(60, maxLab * 4) : 0;
@@ -176,8 +207,21 @@ export function BarChart({
     return Math.max(0, Math.min(1, v / (max || 1)));
   };
   const bw = (w - 20) / values.length;
+  // a log chart is unreadable without its scale: label every third power of ten
+  const ticks: number[] = [];
+  if (log) for (let e = Math.ceil(Math.log10(min)); e <= Math.log10(max); e += 3) ticks.push(e);
+  const axis = log ? 40 : 0;
   return (
-    <svg viewBox={`${-lp} 0 ${w + lp} ${height + top + bottom}`} width="100%" style={{ maxWidth: (w + lp) * 1.15, direction: "ltr" }}>
+    <svg role="img" aria-label={labels && values.length <= 12 ? "Bar chart: " + values.map((v, i) => `${labels[i]} ${+v.toPrecision(2)}`).join(", ") : `Bar chart of ${values.length} values`} viewBox={`${-lp - axis} 0 ${w + lp + axis} ${height + top + bottom}`} width="100%" style={{ maxWidth: (w + lp + axis) * 1.15, direction: "ltr" }}>
+      {ticks.map((e) => {
+        const y = top + height - scale(Math.pow(10, e)) * height;
+        return (
+          <g key={e}>
+            <line x1={10} x2={w - 10} y1={y} y2={y} stroke="var(--axis)" opacity={0.4} />
+            <text x={6 - lp} y={y + 4} textAnchor="end" fontSize="12" fill="var(--muted)">10<tspan dy={-5} fontSize="9">{e}</tspan></text>
+          </g>
+        );
+      })}
       <line x1={10} x2={w - 10} y1={top + height} y2={top + height} stroke="var(--axis)" />
       {values.map((v, i) => {
         const hh = scale(v) * height;
@@ -198,9 +242,11 @@ export function BarChart({
 
 /** Colour-mapped matrix in SVG. diverging: values in [-1,1], blue-negative / orange-positive; otherwise [0,1]. */
 export function Heatmap({
-  m, cell = 10, diverging = false, rowLabels, colLabels, w: width,
+  m, cell = 10, diverging = false, rowLabels, colLabels, w: width, blocked,
 }: {
   m: number[][]; cell?: number; diverging?: boolean; rowLabels?: string[]; colLabels?: string[]; w?: number;
+  /** cells that take no part (for example masked future positions); drawn grey, not as value 0 */
+  blocked?: (i: number, j: number) => boolean;
 }) {
   const rows = m.length, cols = m[0].length;
   const cw = width ? width / cols : cell, ch = cell;
@@ -210,12 +256,12 @@ export function Heatmap({
       ? `color-mix(in srgb, ${v >= 0 ? "var(--accent)" : "var(--accent2)"} ${Math.round(Math.min(1, Math.abs(v)) * 100)}%, var(--panel))`
       : `color-mix(in srgb, var(--accent) ${Math.round(Math.max(0, Math.min(1, v)) * 100)}%, var(--panel))`;
   return (
-    <svg className={lx + cols * cw > 1.6 * (ly + rows * ch) ? undefined : "sq"} viewBox={`0 0 ${lx + cols * cw} ${ly + rows * ch}`} width="100%" style={{ maxWidth: lx + cols * cw, direction: "ltr" }}>
+    <svg role="img" aria-label={`Grid of ${rows} rows by ${cols} columns` + (rowLabels && rows <= 12 ? `, rows: ${rowLabels.join(", ")}` : "")} className={lx + cols * cw > 1.6 * (ly + rows * ch) ? undefined : "sq"} viewBox={`0 0 ${lx + cols * cw} ${ly + rows * ch}`} width="100%" style={{ maxWidth: lx + cols * cw, direction: "ltr" }}>
       {colLabels?.map((c, j) => <text key={j} x={lx + j * cw + cw / 2} y={12} textAnchor="middle" fontSize="12" fill="var(--muted)">{c}</text>)}
       {rowLabels?.map((r, i) => <text key={i} x={lx - 6} y={ly + i * ch + ch / 2 + 4} textAnchor="end" fontSize="12" fill="var(--muted)">{r}</text>)}
       {m.map((row, i) => row.map((v, j) => (
-        <rect key={i + "-" + j} x={lx + j * cw} y={ly + i * ch} width={cw} height={ch} fill={color(v)}>
-          <title>{v.toFixed(3)}</title>
+        <rect key={i + "-" + j} x={lx + j * cw} y={ly + i * ch} width={cw} height={ch} fill={blocked?.(i, j) ? "var(--axis)" : color(v)}>
+          <title>{blocked?.(i, j) ? "blocked" : v.toFixed(3)}</title>
         </rect>
       )))}
     </svg>
@@ -224,10 +270,12 @@ export function Heatmap({
 
 /** Simple line plot of one or more series (x = index). */
 export function LinePlot({
-  series, height: h0 = 140, width = 520, yMin, yMax, xLabel, yLabel, colors,
+  series, height: h0 = 140, width: w0 = 520, yMin, yMax, xLabel, yLabel, colors,
 }: {
   series: number[][]; height?: number; width?: number; yMin?: number; yMax?: number; xLabel?: string; yLabel?: string; colors?: string[];
 }) {
+  const narrow = useNarrow();
+  const width = narrow ? Math.min(w0, 330) : w0;
   const height = Math.max(h0, 230);
   const all = series.flat();
   const lo = yMin ?? Math.min(...all), hi = yMax ?? Math.max(...all);
@@ -236,7 +284,8 @@ export function LinePlot({
   const Y = (v: number) => 22 + (1 - (v - lo) / (hi - lo || 1)) * (height - 42);
   const cols = colors ?? ["var(--accent)", "var(--accent2)", "var(--accent3)"];
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={{ maxWidth: width, direction: "ltr" }}>
+    <>
+    <svg role="img" aria-label={"Line chart" + (yLabel ? ` of ${yLabel}` : "") + (xLabel ? `, x axis: ${xLabel}` : "")} viewBox={`0 0 ${width} ${height}`} width="100%" style={{ maxWidth: width, direction: "ltr" }}>
       <line x1={36} x2={width - 10} y1={Y(lo)} y2={Y(lo)} stroke="var(--axis)" />
       <line x1={36} x2={36} y1={22} y2={Y(lo)} stroke="var(--axis)" />
       <text x={32} y={Y(hi) + 4} textAnchor="end" fontSize="12" fill="var(--muted)">{hi.toPrecision(2)}</text>
@@ -246,8 +295,9 @@ export function LinePlot({
       {series.map((s, k) => (
         <polyline key={k} fill="none" stroke={cols[k % cols.length]} strokeWidth={3} points={s.map((v, i) => `${X(i)},${Y(v)}`).join(" ")} />
       ))}
-      {xLabel && <text x={width / 2} y={height - 4} textAnchor="middle" fontSize="12" fill="var(--muted)">{xLabel}</text>}
       {yLabel && <text x={4} y={11} fontSize="12" fill="var(--muted)">{yLabel}</text>}
     </svg>
+    {xLabel && <div className="small muted" style={{ textAlign: "center" }}>{xLabel}</div>}
+    </>
   );
 }

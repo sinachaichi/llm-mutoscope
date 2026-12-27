@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { ContextFree } from "./visuals";
-import { Card, LinePlot, MatrixTable, Rich, Walkthrough, l, type WalkStep, Bidi } from "../components/ui";
+import { Card, LinePlot, Rich, Walkthrough, l, useNarrow, type WalkStep, Bidi } from "../components/ui";
 import { ui, useI18n } from "../i18n";
 import { cosine, type Vec } from "../lib/math";
 import { mulberry32 } from "../lib/nn";
@@ -10,18 +10,15 @@ import { W2V_GROUPS, W2V_IDS, W2V_SEED, W2V_WORDS } from "../lib/w2vDemo";
 /* ================= 1. one-hot ================= */
 function OneHot() {
   const { t } = useI18n();
-  const V = ["cat", "dog", "mat", "sat"];
-  const I = V.map((_, i) => V.map((_, j) => (i === j ? 1 : 0)));
   return (
     <Card title={l("The naive start: one-hot vectors")}>
       <p>
         <Rich text={t(l(
           "The simplest way to feed a token to a network is a **one-hot** vector of size $V$ (the vocabulary size): all zeros, with a 1 at the token's id. It has two problems. It is huge and sparse ($V$ is tens of thousands or more). And it carries no similarity: for any two different tokens $\\cos(e_i, e_j)=0$, so \"cat\" is exactly as far from \"dog\" as from \"sat\"."))} />
       </p>
-      <MatrixTable m={I} rows={V} cols={V} digits={0} caption="pairwise dot products of one-hot vectors = identity" />
       <p style={{ marginBottom: 0 }}>
         <Rich text={t(l(
-          "The fix is a **learned embedding**: a dense vector of a few hundred dimensions per token, trained so that useful similarities appear as geometry."))} />
+          "The fix is a **learned embedding**: a dense vector of hundreds to thousands of numbers per token, trained so that useful similarities appear as geometry."))} />
       </p>
     </Card>
   );
@@ -122,38 +119,54 @@ function SimilarContexts() {
   const all = [...SIM.before, ...SIM.after].flat();
   const lim = Math.max(...all.map(Math.abs)) * 1.15;
   const X = (v: number) => 150 + (v / lim) * 120, Y = (v: number) => 130 - (v / lim) * 100;
+  const narrow = useNarrow();
+  const [dx, dy] = narrow ? [0, 250] : [330, 0]; // where the second panel goes
   return (
-    <svg viewBox="0 0 640 260" width="100%" style={{ direction: "ltr" }}>
+    <svg role="img" aria-label="Positions of cat, dog and mat before and after training: cat and dog end up close together" viewBox={narrow ? "0 0 300 540" : "0 0 640 260"} width="100%" style={{ direction: "ltr" }}>
       <rect x={20} y={20} width={260} height={220} rx={10} fill="var(--panel)" stroke="var(--axis)" />
       <text x={150} y={14} textAnchor="middle" fontSize="12" fill="var(--muted)">before training</text>
-      <rect x={350} y={20} width={260} height={220} rx={10} fill="var(--panel)" stroke="var(--axis)" />
-      <text x={480} y={14} textAnchor="middle" fontSize="12" fill="var(--muted)">after training</text>
+      <rect x={20 + dx} y={20 + dy} width={260} height={220} rx={10} fill="var(--panel)" stroke="var(--axis)" />
+      <text x={150 + dx} y={14 + dy} textAnchor="middle" fontSize="12" fill="var(--muted)">after training</text>
       {[0, 1, 2].map((k) => (
         <g key={k}>
           <circle cx={X(SIM.before[k][0])} cy={Y(SIM.before[k][1])} r={7} fill={col[k]} />
           <text x={X(SIM.before[k][0]) + 10} y={Y(SIM.before[k][1]) + 4} fontSize="13" fontWeight={600} fill={col[k]} stroke="var(--panel)" strokeWidth={3} paintOrder="stroke">{names[k]}</text>
-          <circle cx={X(SIM.after[k][0]) + 330} cy={Y(SIM.after[k][1])} r={7} fill={col[k]} />
-          <text x={X(SIM.after[k][0]) + 340} y={Y(SIM.after[k][1]) + 4 + (k === 1 ? 16 : 0)} fontSize="13" fontWeight={600} fill={col[k]} stroke="var(--panel)" strokeWidth={3} paintOrder="stroke">{names[k]}</text>
+          <circle cx={X(SIM.after[k][0]) + dx} cy={Y(SIM.after[k][1]) + dy} r={7} fill={col[k]} />
+          <text x={X(SIM.after[k][0]) + dx + 10} y={Y(SIM.after[k][1]) + dy + 4 + (k === 1 ? 19 : 0)} fontSize="13" fontWeight={600} fill={col[k]} stroke="var(--panel)" strokeWidth={3} paintOrder="stroke">{names[k]}</text>
         </g>
       ))}
-      <path d="M290 130 H340" stroke="var(--muted)" strokeWidth={2} markerEnd="url(#sarr)" />
-      <defs><marker id="sarr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--muted)" /></marker></defs>
-      <text x={315} y={122} textAnchor="middle" fontSize="11" fill="var(--muted)">train</text>
-      <text x={320} y={254} textAnchor="middle" fontSize="12" fill="var(--muted)">cat and dog appear next to the same words (the, sat); mat does not</text>
+      {!narrow && (
+        <>
+          <path d="M290 130 H340" stroke="var(--muted)" strokeWidth={2} markerEnd="url(#sarr)" />
+          <defs><marker id="sarr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--muted)" /></marker></defs>
+          <text x={315} y={122} textAnchor="middle" fontSize="11" fill="var(--muted)">train</text>
+        </>
+      )}
+      {narrow ? (
+        <>
+          <text x={150} y={512} textAnchor="middle" fontSize="12" fill="var(--muted)">cat and dog share both neighbour words</text>
+          <text x={150} y={530} textAnchor="middle" fontSize="12" fill="var(--muted)">(the, sat); mat shares only one</text>
+        </>
+      ) : (
+        <text x={320} y={254} textAnchor="middle" fontSize="12" fill="var(--muted)">cat and dog share both neighbour words (the, sat); mat shares only one</text>
+      )}
     </svg>
   );
 }
 
 function Arch({ i }: { i: number }) {
+  const narrow = useNarrow();
   if (i === 4) return <SimilarContexts />;
   const m = A_MODEL, V = AV.length, d = 2;
   const h = m.Win[A_C], p = probs(m, A_C);
   const dz = p.map((x, k) => x - (k === A_O ? 1 : 0));
-  const xIn = 130, xH = 290, xOut = 450, yIn = (k: number) => 44 + k * 38, yH = (k: number) => 110 + k * 70, yOut = yIn;
+  const [W, xIn, xH, xOut, barX, barW] = narrow ? [360, 82, 150, 222, 84, 24] : [680, 130, 290, 450, 112, 60];
+  const mid = W / 2;
+  const yIn = (k: number) => 44 + k * 38, yH = (k: number) => 110 + k * 70, yOut = yIn;
   const sampled = new Set([A_O, 0, 5]);
-  const bar = (v: number, max: number) => Math.min(60, (Math.abs(v) / max) * 60);
+  const bar = (v: number, max: number) => Math.min(barW, (Math.abs(v) / max) * barW);
   return (
-    <svg viewBox="0 0 680 300" width="100%" style={{ direction: "ltr" }}>
+    <svg role="img" aria-label="Skip-gram network: a one-hot input, a small hidden layer and one output per word" viewBox={`0 0 ${W} 300`} width="100%" style={{ direction: "ltr" }}>
       {Array.from({ length: V }).flatMap((_, k) => Array.from({ length: d }).map((_, j) => (
         <line key={`a${k}${j}`} x1={xIn} y1={yIn(k)} x2={xH} y2={yH(j)} stroke={i >= 1 && k === A_C ? "var(--accent)" : "var(--axis)"} strokeWidth={i >= 1 && k === A_C ? 2.5 : 1} opacity={i >= 1 && k !== A_C ? 0.2 : 0.8} />
       )))}
@@ -180,60 +193,43 @@ function Arch({ i }: { i: number }) {
           <g key={"o" + k} opacity={faded ? 0.3 : 1}>
             <circle cx={xOut} cy={yOut(k)} r={11} fill={isT && i >= 2 ? "var(--accent2)" : "var(--panel)"} stroke="var(--ink)" />
             <text x={xOut + 17} y={yOut(k) + 4} fontSize="12" fill="var(--ink)" fontWeight={isT ? 700 : 400}>{w}</text>
-            {(i === 1 || i === 2) && <g><rect x={xOut + 112} y={yOut(k) - 6} width={bar(p[k], 0.4)} height={12} rx={3} fill="var(--accent)" /><text x={xOut + 116 + bar(p[k], 0.4)} y={yOut(k) + 4} fontSize="11" fill="var(--muted)">{p[k].toFixed(2)}</text></g>}
-            {i === 3 && <g><rect x={xOut + 112} y={yOut(k) - 6} width={bar(dz[k], 1)} height={12} rx={3} fill={dz[k] > 0 ? "var(--bad)" : "var(--accent3)"} /><text x={xOut + 116 + bar(dz[k], 1)} y={yOut(k) + 4} fontSize="11" fill="var(--muted)">{(dz[k] > 0 ? "+" : "") + dz[k].toFixed(2)}</text></g>}
-            {i === 5 && sampled.has(k) && <text x={xOut + 112} y={yOut(k) + 4} fontSize="11" fill="var(--accent3)">{isT ? "target" : "negative"}</text>}
+            {(i === 1 || i === 2) && <g><rect x={xOut + barX} y={yOut(k) - 6} width={bar(p[k], 0.4)} height={12} rx={3} fill="var(--accent)" /><text x={xOut + barX + 4 + bar(p[k], 0.4)} y={yOut(k) + 4} fontSize="11" fill="var(--muted)">{p[k].toFixed(2)}</text></g>}
+            {i === 3 && <g><rect x={xOut + barX} y={yOut(k) - 6} width={bar(dz[k], 1)} height={12} rx={3} fill={dz[k] > 0 ? "var(--bad)" : "var(--accent3)"} /><text x={xOut + barX + 4 + bar(dz[k], 1)} y={yOut(k) + 4} fontSize="11" fill="var(--muted)">{(dz[k] > 0 ? "+" : "") + dz[k].toFixed(2)}</text></g>}
+            {i === 5 && sampled.has(k) && <text x={xOut + barX} y={yOut(k) + 4} fontSize="11" fill="var(--accent3)">{isT ? "target" : "negative"}</text>}
           </g>
         );
       })}
-      <Cap x={xIn} y={0} w={160} t="input: one-hot ($V$)" />
-      <Cap x={xH} y={0} w={190} t="hidden ($d$) = embedding" />
-      <Cap x={xOut} y={0} w={120} t="output ($V$)" />
-      <foreignObject x={xIn + 20} y={232} width={140} height={28}><div style={{ textAlign: "center", fontSize: 12, color: "var(--muted)" }}><Rich text={"$W_{in}\\ (V\\times d)$"} /></div></foreignObject>
-      <foreignObject x={xH + 10} y={232} width={140} height={28}><div style={{ textAlign: "center", fontSize: 12, color: "var(--muted)" }}><Rich text={"$W_{out}\\ (d\\times V)$"} /></div></foreignObject>
-      {i === 1 && <Cap x={340} y={258} t={"row of $W_{in}$ gives $h$, then $p=\\text{softmax}(W_{out}^{\\top}h)$"} />}
-      {i === 2 && <Cap x={340} y={258} c="var(--ink)" t={`loss $=-\\log p_{\\text{cute}}=${(-Math.log(p[A_O])).toFixed(2)}$`} />}
-      {i === 3 && <Cap x={340} y={258} t="bars show $p-y$: red outputs are pushed down, the green one up" />}
-      {i === 5 && <Cap x={340} y={258} t="negative sampling: update 3 outputs instead of all $V$" />}
+      <Cap x={xIn} y={0} w={narrow ? 76 : 160} t={narrow ? "one-hot" : "input: one-hot ($V$)"} />
+      <Cap x={xH} y={0} w={narrow ? 80 : 190} t={narrow ? "embedding" : "hidden ($d$) = embedding"} />
+      <Cap x={xOut} y={0} w={narrow ? 70 : 120} t={narrow ? "output" : "output ($V$)"} />
+      <foreignObject x={(xIn + xH) / 2 - 40} y={232} width={80} height={28}><div style={{ textAlign: "center", fontSize: 12, color: "var(--muted)" }}><Rich text={"$W_{in}$"} /></div></foreignObject>
+      <foreignObject x={(xH + xOut) / 2 - 40} y={232} width={80} height={28}><div style={{ textAlign: "center", fontSize: 12, color: "var(--muted)" }}><Rich text={"$W_{out}$"} /></div></foreignObject>
+      {i === 1 && <Cap x={mid} y={258} w={W} t={"row of $W_{in}$ gives $h$, then $p=\\text{softmax}(W_{out}^{\\top}h)$"} />}
+      {i === 2 && <Cap x={mid} y={258} w={W} c="var(--ink)" t={`loss $=-\\log p_{\\text{cute}}=${(-Math.log(p[A_O])).toFixed(2)}$`} />}
+      {i === 3 && <Cap x={mid} y={258} w={W} t="bars show $p-y$: red outputs are pushed down, the green one up" />}
+      {i === 5 && <Cap x={mid} y={258} w={W} t="negative sampling: update 3 outputs instead of all $V$" />}
     </svg>
   );
 }
 
 function Pairs() {
   const { t } = useI18n();
-  const [center, setCenter] = useState(2);
-  const [win, setWin] = useState(2);
-  const [mode, setMode] = useState<"skip" | "cbow">("skip");
+  const center = 2, win = 2;
   const ids = SENTENCE.map((_, i) => i);
   const skip = makePairs([ids], win).filter(([c]) => c === center);
   const cb = cbowExample(ids, center, win);
   return (
-    <Card title={l("Try it: the two proxy tasks")}>
-      <p className="small muted"><Rich text={t(l("Click a word to make it the centre. The window is how many words on each side count as context."))} /></p>
+    <Card title={l("The two proxy tasks")}>
+      <p className="small muted"><Rich text={t(l("The centre word is **teddy bear** and the window is 2: two words on each side count as context."))} /></p>
       <div className="chips" style={{ marginBottom: 10 }}>
-        {SENTENCE.map((w, i) => {
-          const isC = i === center, inCtx = i !== center && Math.abs(i - center) <= win;
-          return (
-            <button key={i} className="chip" onClick={() => setCenter(i)} style={{ cursor: "pointer", ...(isC ? { borderColor: "var(--accent)", background: "color-mix(in srgb, var(--accent) 25%, transparent)" } : inCtx ? { borderColor: "var(--accent2)", background: "color-mix(in srgb, var(--accent2) 18%, transparent)" } : { opacity: 0.55 }) }}>{w}</button>
-          );
-        })}
+        {SENTENCE.map((w, i) => (
+          <span key={i} className="chip" style={i === center ? { borderColor: "var(--accent)", background: "color-mix(in srgb, var(--accent) 25%, transparent)" } : { borderColor: "var(--accent2)", background: "color-mix(in srgb, var(--accent2) 18%, transparent)" }}>{w}</span>
+        ))}
       </div>
-      <div className="row" dir="ltr" style={{ marginBottom: 8 }}>
-        <label>window = {win} <input type="range" min={1} max={3} value={win} onChange={(e) => setWin(+e.target.value)} style={{ width: 120 }} /></label>
-        <button className="pill" onClick={() => setMode("skip")} style={mode === "skip" ? { borderColor: "var(--accent)" } : undefined}>skip-gram</button>
-        <button className="pill" onClick={() => setMode("cbow")} style={mode === "cbow" ? { borderColor: "var(--accent)" } : undefined}>CBOW</button>
-      </div>
-      {mode === "skip" ? (
-        <>
-          <p><Rich text={t(l("**Skip-gram**: the centre word predicts each context word, one training pair per context word."))} /></p>
-          <div className="chips">{skip.map(([c, o], k) => <span key={k} className="chip new">{SENTENCE[c]} → {SENTENCE[o]}</span>)}</div>
-        </>
-      ) : (
-        <>
-          <p><Rich text={t(l("**CBOW** (continuous bag of words): the context words together predict the centre word. Their embeddings are averaged, so word order inside the window is ignored."))} /></p>
-          <div className="chips"><span className="chip new">{"{" + cb.context.map((i) => SENTENCE[i]).join(", ") + "}"} → {SENTENCE[cb.center]}</span></div>
-        </>
-      )}
+      <p><Rich text={t(l("**Skip-gram**: the centre word predicts each context word, one training pair per context word."))} /></p>
+      <div className="chips">{skip.map(([c, o], k) => <span key={k} className="chip new">{SENTENCE[c]} → {SENTENCE[o]}</span>)}</div>
+      <p><Rich text={t(l("**CBOW** (continuous bag of words): the context words together predict the centre word. Their embeddings are averaged, so word order inside the window is ignored."))} /></p>
+      <div className="chips"><span className="chip new">{"{" + cb.context.map((i) => SENTENCE[i]).join(", ") + "}"} → {SENTENCE[cb.center]}</span></div>
     </Card>
   );
 }
@@ -286,7 +282,9 @@ function Train() {
   const W = model.current.Win;
   const xs = W.map((v) => v[0]), ys = W.map((v) => v[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs) - 0.5, Math.max(...xs) + 0.5, Math.min(...ys) - 0.5, Math.max(...ys) + 0.5];
-  const sx = (x: number) => 20 + ((x - x0) / (x1 - x0)) * 440, sy = (y: number) => 14 + (1 - (y - y0) / (y1 - y0)) * 250;
+  const narrow = useNarrow();
+  const PW = narrow ? 330 : 480;
+  const sx = (x: number) => 20 + ((x - x0) / (x1 - x0)) * (PW - 40), sy = (y: number) => 14 + (1 - (y - y0) / (y1 - y0)) * 250;
   const cat = W2V_WORDS.indexOf("cat");
   const p = probs(model.current, cat);
   const top = p.map((v, i) => ({ w: W2V_WORDS[i], v })).sort((a, b) => b.v - a.v).slice(0, 4);
@@ -302,8 +300,8 @@ function Train() {
         <span className="small muted">epochs: {losses.length - 1}</span>
       </div>
       <div className="row" style={{ alignItems: "flex-start" }}>
-        <svg viewBox="0 0 480 280" width="100%" style={{ maxWidth: 480, background: "var(--bg)", border: "1px solid var(--line)", borderRadius: 10 }}>
-          {placeLabels(W2V_WORDS.map((w, i) => ({ w, x: sx(W[i][0]), y: sy(W[i][1]) })), 480, 280).map((q) => (
+        <svg role="img" aria-label="Words as points in two dimensions, moved by training" viewBox={`0 0 ${PW} 280`} width="100%" style={{ maxWidth: PW, background: "var(--bg)", border: "1px solid var(--line)", borderRadius: 10 }}>
+          {placeLabels(W2V_WORDS.map((w, i) => ({ w, x: sx(W[i][0]), y: sy(W[i][1]) })), PW, 280).map((q) => (
             <g key={q.w}>
               <text x={q.lx} y={q.ly} fontSize="12" fontWeight={600} fill={GROUP_COLOR[W2V_GROUPS[q.w]]} stroke="var(--bg)" strokeWidth={3} paintOrder="stroke">{q.w}</text>
             </g>
@@ -311,8 +309,8 @@ function Train() {
           {W2V_WORDS.map((w, i) => <circle key={w} cx={sx(W[i][0])} cy={sy(W[i][1])} r={5} fill={GROUP_COLOR[W2V_GROUPS[w]]} stroke="var(--bg)" strokeWidth={1} />)}
         </svg>
         <div className="grow">
-          <div className="small muted" dir="ltr">mean loss per pair (−log p)</div>
-          <LinePlot series={[losses]} height={120} width={520} yMin={0} />
+          <div className="small muted" dir="ltr">mean loss per pair (−log p): {losses[losses.length - 1].toFixed(2)}</div>
+          {losses.length > 1 && <LinePlot series={[losses]} height={120} width={520} yMin={0} xLabel="epochs →" />}
           <div className="small muted" dir="ltr" style={{ marginTop: 8 }}>P(context | centre = "cat"), top 4:</div>
           <div className="chips">{top.map((x) => <span key={x.w} className="chip">{x.w} {x.v.toFixed(2)}</span>)}</div>
         </div>
@@ -320,7 +318,7 @@ function Train() {
       <div className="row small muted" dir="ltr" style={{ marginTop: 8 }}>
         {GROUP_NAME.map((g, i) => <span key={g}><span style={{ color: GROUP_COLOR[i] }}>●</span> {g}</span>)}
       </div>
-      <p className="small muted"><Rich text={t(l("Train and watch: the loss falls, and words that appear in the same contexts (cat, dog, mouse; mat, rug, sofa; sat, slept, ran) land on top of each other. Nobody told the model these groups exist. It only learned to predict neighbours, and the geometry is a by-product. That is the **distributional hypothesis**. The loss cannot reach 0 because several different words are valid neighbours of the same centre word."))} /></p>
+      <p className="small muted"><Rich text={t(l("Train and watch: the loss falls, and words that appear in the same contexts (cat, dog, mouse; mat, rug, sofa; sat, slept, ran) land on top of each other. Nobody told the model these groups exist. It only learned to predict neighbours, and the geometry is a by-product. It works because of the **distributional hypothesis**: words with similar meanings tend to appear in similar contexts. The loss cannot reach 0 because several different words are valid neighbours of the same centre word."))} /></p>
     </Card>
   );
 }
@@ -331,7 +329,7 @@ const w2vSteps: WalkStep[] = [
   { text: l("**Loss.** For a true context word $o$ the loss is $-\\log p_o$ (cross-entropy with a one-hot target), averaged over all pairs. It is small only if the model puts probability on the words that really appear near $c$.") },
   { text: l("**Gradient.** For softmax followed by cross-entropy, $\\partial L/\\partial z = p - y$ where $y$ is the one-hot target. Then $\\partial L/\\partial W_{out}=h\\,(p-y)^\\top$ and $\\partial L/\\partial h = W_{out}(p-y)$, which updates row $c$ of $W_{in}$. A unit test checks these formulas against finite differences.") },
   { text: l("**Why it works.** Two words that occur in the same contexts must produce similar output distributions $p$. With the same $W_{out}$ for both, that forces their hidden vectors $h$ to be close. Similar context, similar embedding.") },
-  { text: l("**Cost note.** A full softmax touches all $V$ outputs for every pair. Real word2vec replaces it with negative sampling or a hierarchical softmax (Mikolov et al., 2013b) to stay fast.") },
+  { text: l("**Cost note.** A full softmax touches all $V$ outputs for every pair. Real word2vec replaces it to stay fast (Mikolov et al., 2013b). Negative sampling, for example, only asks a few yes/no questions: is this the true context word, or one of a handful of random ones?") },
 ];
 
 /* ================= 4. geometry playground (hand-placed vectors) ================= */
@@ -341,7 +339,6 @@ const WORDS: Record<string, Vec> = {
   car: [0, -4], truck: [1, -4.5], bus: [-0.5, -5],
 };
 const names = Object.keys(WORDS);
-const sx = (x: number) => 40 + ((x + 6) / 13) * 520;
 const sy = (y: number) => 20 + ((6 - y) / 12) * 300;
 
 function Playground() {
@@ -349,21 +346,24 @@ function Playground() {
   const [a, setA] = useState("cat");
   const [b, setB] = useState("dog");
   const [p, setP] = useState(["king", "man", "woman"]);
+  const narrow = useNarrow();
+  const PW = narrow ? 330 : 600;
+  const sx = (x: number) => (narrow ? 24 : 40) + ((x + 6) / 13) * (PW - (narrow ? 44 : 80));
   const target = WORDS[p[0]].map((v, i) => v - WORDS[p[1]][i] + WORDS[p[2]][i]);
   const ranked = names.filter((n) => !p.includes(n)).map((n) => ({ n, c: cosine(WORDS[n], target) })).sort((x, y) => y.c - x.c);
   const sel = (v: string, f: (s: string) => void) => (
-    <select value={v} onChange={(e) => f(e.target.value)} className="pill" dir="ltr">{names.map((n) => <option key={n}>{n}</option>)}</select>
+    <select aria-label="word" value={v} onChange={(e) => f(e.target.value)} className="pill" dir="ltr">{names.map((n) => <option key={n}>{n}</option>)}</select>
   );
   return (
     <Card title={l("Try it: cosine similarity and analogies")} note={l(`These 2D points are hand placed (${t(ui.illustrative)}) so you can play with the geometry. Unlike the trained demo above, they are not learned. Real embeddings have hundreds to thousands of dimensions.`)}>
-      <svg viewBox="0 0 600 340" width="100%" style={{ maxWidth: 600 }}>
+      <svg role="group" aria-label="Words as points in two dimensions. The menus below choose the words" viewBox={`0 0 ${PW} 340`} width="100%" style={{ maxWidth: PW }}>
         <line x1={sx(-6)} x2={sx(7)} y1={sy(0)} y2={sy(0)} stroke="var(--axis)" />
         <line x1={sx(0)} x2={sx(0)} y1={sy(-6)} y2={sy(6)} stroke="var(--axis)" />
         {[a, b].map((n, k) => (
           <line key={n + k} x1={sx(0)} y1={sy(0)} x2={sx(WORDS[n][0])} y2={sy(WORDS[n][1])} stroke={k ? "var(--accent2)" : "var(--accent)"} strokeWidth={2.5} />
         ))}
         {names.map((n) => <circle key={n} cx={sx(WORDS[n][0])} cy={sy(WORDS[n][1])} r={5.5} fill={n === a ? "var(--accent)" : n === b ? "var(--accent2)" : "var(--muted)"} />)}
-        {placeLabels(names.map((n) => ({ w: n, x: sx(WORDS[n][0]), y: sy(WORDS[n][1]) })), 600, 340).map((q) => (
+        {placeLabels(names.map((n) => ({ w: n, x: sx(WORDS[n][0]), y: sy(WORDS[n][1]) })), PW, 340).map((q) => (
           <g key={q.w} className="pt" onClick={() => setA(q.w)}>
             <text x={q.lx} y={q.ly} fontSize="13" fontWeight={q.w === a || q.w === b ? 700 : 500} fill="var(--ink)" stroke="var(--bg)" strokeWidth={3} paintOrder="stroke">{q.w}</text>
           </g>

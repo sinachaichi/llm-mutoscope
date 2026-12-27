@@ -2,3 +2,5 @@ node_modules
 dist
 references/
 .claude/
+# local reference book, not for the public repository
+*.pdf

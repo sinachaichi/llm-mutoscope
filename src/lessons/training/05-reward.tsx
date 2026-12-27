@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { Card, LinePlot, Rich, Tex } from "../../components/ui";
+import { Card, LinePlot, Rich, Tex, useNarrow } from "../../components/ui";
 import { pairLoss, preferProb, trainReward, type Pair } from "../../lib/train";
-import { P, Pill, Range, Small } from "../llms/kit";
+import { P, Range, Small } from "../llms/kit";
 
 /* ---------- why pairs ---------- */
 const ANSWERS = [
@@ -9,26 +9,22 @@ const ANSWERS = [
   { text: "Teddy bears make great companions: try reading to yours before sleep.", score: 0.9, rank: 1 },
   { text: "You could take it on a walk.", score: 0.4, rank: 2 },
 ];
-const MODES = ["pointwise", "pairwise", "listwise"] as const;
 function Why() {
-  const [m, setM] = useState<(typeof MODES)[number]>("pairwise");
+  const [first, second, third] = ANSWERS;
+  const rows: [string, string, string][] = [
+    ["pointwise", "a score for each answer", ANSWERS.map((x, i) => `answer ${i + 1}: ${x.score.toFixed(1)}`).join(", ")],
+    ["pairwise", "which of two is better", "answer 2 is better than answer 1"],
+    ["listwise", "a ranking of several", `${second.rank === 1 ? "2" : "1"} > ${third.rank === 2 ? "3" : "1"} > ${first.rank === 3 ? "1" : "3"}`],
+  ];
   return (
-    <Card title={{ en: "Try it: three ways to say what you prefer" }} note={{ en: "Example answers and scores (illustrative)." }}>
+    <Card title={{ en: "Three ways to say what you prefer" }} note={{ en: "Example answers and scores (illustrative)." }}>
       <P t="SFT only shows the model what to do; it never says what **not** to do. **Preference tuning** adds that signal. It asks people to compare answers, which is far easier than writing a perfect answer, and easier than scoring one on an absolute scale." />
       <div className="chip" dir="ltr">Suggest a new activity I could do with my teddy bear.</div>
-      <div className="row" style={{ gap: 6, margin: "8px 0" }}>{MODES.map((x) => <Pill key={x} on={m === x} onClick={() => setM(x)}>{x}</Pill>)}</div>
-      <div dir="ltr" style={{ display: "grid", gap: 6 }}>
-        {ANSWERS.map((a, i) => {
-          if (m === "pairwise" && i === 2) return null;
-          const tag = m === "pointwise" ? a.score.toFixed(1) : m === "pairwise" ? (i === 1 ? "better" : "worse") : `rank ${a.rank}`;
-          return (
-            <div key={i} style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <span className="chip" style={{ whiteSpace: "normal", flex: 1 }}>{a.text}</span>
-              <b style={{ width: 62, textAlign: "center", color: tag === "better" || tag === "rank 1" ? "var(--accent)" : undefined }}>{tag}</b>
-            </div>
-          );
-        })}
-      </div>
+      <ol dir="ltr" style={{ paddingInlineStart: 20 }}>{ANSWERS.map((x) => <li key={x.text}>{x.text}</li>)}</ol>
+      <table className="mat" dir="ltr" style={{ width: "100%" }}>
+        <thead><tr><th style={{ textAlign: "start" }}>form</th><th style={{ textAlign: "start" }}>a rater gives</th><th style={{ textAlign: "start" }}>here</th></tr></thead>
+        <tbody>{rows.map(([form, what, here]) => <tr key={form}><th style={{ textAlign: "start" }}>{form}</th><td style={{ textAlign: "start" }}>{what}</td><td style={{ textAlign: "start" }}>{here}</td></tr>)}</tbody>
+      </table>
       <Small t="Most preference data is pairwise. The pairs are usually collected by taking real or typical prompts and letting the SFT model write two answers. A bad answer can also reveal a problem in the SFT data worth fixing first." />
     </Card>
   );
@@ -36,30 +32,26 @@ function Why() {
 
 /* ---------- Bradley-Terry ---------- */
 function Bt() {
-  const [rw, setRw] = useState(1);
-  const [rl, setRl] = useState(0);
-  const W = 520, H = 190;
+  const [d, setD] = useState(1);
+  const narrow = useNarrow();
+  const W = narrow ? 330 : 520, H = 190;
   const X = (d: number) => 36 + ((d + 8) / 16) * (W - 46);
   const Y = (p: number) => 14 + (1 - p) * (H - 44);
-  const d = rw - rl;
   return (
     <Card title={{ en: "Try it: from two scores to a probability" }}>
       <P t="A **reward model** $r(x,y)$ gives one number to an answer $y$ for a prompt $x$. The **Bradley-Terry** formulation turns two such numbers into the probability that one answer is preferred, using the sigmoid $\sigma$:" />
       <Tex block>{"P(y_i\\succ y_j)=\\sigma(r_i-r_j)=\\frac{1}{1+e^{-(r_i-r_j)}}"}</Tex>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ direction: "ltr" }}>
+      <svg role="img" aria-label="Probability that the first answer is preferred: an S-shaped curve of the score difference" viewBox={`0 0 ${W} ${H}`} width="100%" style={{ direction: "ltr" }}>
         <line x1={36} x2={W - 10} y1={Y(0)} y2={Y(0)} stroke="var(--axis)" />
         <line x1={X(0)} x2={X(0)} y1={Y(1)} y2={Y(0)} stroke="var(--axis)" strokeDasharray="3 4" />
         <polyline fill="none" stroke="var(--accent)" strokeWidth={3} points={Array.from({ length: 81 }, (_, i) => { const x = -8 + i * 0.2; return `${X(x)},${Y(preferProb(x, 0))}`; }).join(" ")} />
-        <circle cx={X(Math.max(-8, Math.min(8, d)))} cy={Y(preferProb(rw, rl))} r={6} fill="var(--accent2)" />
+        <circle cx={X(d)} cy={Y(preferProb(d, 0))} r={6} fill="var(--accent2)" />
         <text x={30} y={Y(1) + 4} textAnchor="end" fontSize="12" fill="var(--muted)">1</text>
         <text x={30} y={Y(0) + 4} textAnchor="end" fontSize="12" fill="var(--muted)">0</text>
         <text x={W / 2} y={H - 8} textAnchor="middle" fontSize="12" fill="var(--muted)">difference of rewards, preferred minus rejected</text>
       </svg>
-      <div className="row">
-        <Range label="reward of the preferred answer $r_w$" value={rw} min={-4} max={4} step={0.1} onChange={setRw} />
-        <Range label="reward of the rejected answer $r_l$" value={rl} min={-4} max={4} step={0.1} onChange={setRl} />
-      </div>
-      <p style={{ marginBottom: 0 }}><Rich text={`$P(y_w\\succ y_l)$ = **${preferProb(rw, rl).toFixed(3)}**, loss $-\\log\\sigma(r_w-r_l)$ = **${pairLoss(rw, rl).toFixed(3)}**. Only the *difference* matters.`} /></p>
+      <Range label="difference of rewards, preferred minus rejected, $r_w-r_l$" value={d} min={-8} max={8} step={0.1} onChange={setD} show={d.toFixed(1)} />
+      <p style={{ marginBottom: 0 }}><Rich text={`$P(y_w\\succ y_l)$ = **${preferProb(d, 0).toFixed(3)}**, loss $-\\log\\sigma(r_w-r_l)$ = **${pairLoss(d, 0).toFixed(3)}**. Only the *difference* matters.`} /></p>
     </Card>
   );
 }
@@ -95,7 +87,7 @@ function Train() {
       </div>
       <p className="small" style={{ margin: "4px 0" }}>loss after {steps} steps: <b>{run.losses[steps].toFixed(3)}</b></p>
       <LinePlot series={[run.losses]} yMin={0} yMax={run.losses[0]} xLabel="training step (0 to 120)" yLabel="pairwise loss" />
-      <Small t="The model discovers what the raters cared about: safety and friendliness, not length. Real pipelines use on the order of 10,000 human comparisons. Common choices for the network are the LLM's own body with a small head on the last token, or an encoder-only model." />
+      <Small t="The model discovers what the raters cared about: safety and friendliness, not length. Real pipelines are far bigger: InstructGPT trained its reward model on about 33,000 prompts with several ranked answers each, which makes hundreds of thousands of compared pairs. Common choices for the network are the LLM's own body with a small head on the last token, or an encoder-only model." />
     </Card>
   );
 }

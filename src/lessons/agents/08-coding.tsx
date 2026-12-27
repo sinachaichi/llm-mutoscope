@@ -17,7 +17,7 @@ const HISTORY: (Message & { text: string })[] = [
 const LIMIT = 16400;
 const MODES: [Strategy, string][] = [["none", "nothing"], ["deletion", "deletion"], ["window", "sliding window"], ["summary", "summarization"]];
 const SAY: Record<Strategy, string> = {
-  none: "The window is almost full. The next tool result will not fit.",
+  none: "The window is full. The next tool result will not fit.",
   deletion: "Old tool outputs are removed. The talk survives, but a file must be read again if it is needed.",
   window: "Only the newest messages stay. Simple, but here even the **goal** is gone.",
   summary: "Older messages become one short note: current progress, constraints, remaining work, references.",

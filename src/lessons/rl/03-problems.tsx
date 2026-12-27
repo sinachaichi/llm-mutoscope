@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Card, l, Rich, Tex, Walkthrough } from "../../components/ui";
+import { Card, Rich } from "../../components/ui";
 import { baselineToy } from "../../lib/rl";
 import { P, Range, Small } from "../llms/kit";
-import { Chip, Flow, Stack, Table } from "./parts";
+import { Chip, Stack, Table } from "./parts";
 
 function Baseline() {
   const [b, setB] = useState(0);
@@ -34,13 +34,13 @@ const STEPS = [
   { s: "Teddy walks to the kitchen.", ok: false },
   { s: "Answer: Kitchen.", ok: true },
 ];
-function Credit({ i }: { i: number }) {
+function Credit() {
   return (
     <Stack>
       <Chip>Teddy is in a sealed box. The box moves to the kitchen. Where is Teddy?</Chip>
       {STEPS.map((x) => (
-        <Chip key={x.s} tone={i === 0 ? undefined : i === 1 ? "a" : x.ok ? "a" : "b"}>
-          {x.s}{i === 1 ? "  +1" : i === 2 ? (x.ok ? "  ✓" : "  ✗") : ""}
+        <Chip key={x.s} tone={x.ok ? "a" : "b"}>
+          {x.s} {x.ok ? "✓ right" : "✗ wrong"} · pushed up
         </Chip>
       ))}
     </Stack>
@@ -55,24 +55,12 @@ export function Problems03() {
       </Card>
       <Baseline />
       <Card title={{ en: "Problem 2: who deserves the credit?" }}>
-        <P t="The reward judges the whole answer. Yet not every part of a correct answer is good:" last />
+        <P t="The reward judges the whole answer. Yet not every part of a correct answer is good:" />
+        <Credit />
+        <P t="The final answer is right, so REINFORCE makes **every** token more likely. But the first two steps are wrong: Teddy stayed in the box the whole time. We are lacking **token-level credit**." last />
       </Card>
-      <Walkthrough
-        steps={[
-          { text: l("The model writes three steps.") },
-          { text: l("The final answer is right, so REINFORCE makes **every** token more likely.") },
-          { text: l("But the first two steps are wrong: Teddy stayed in the box the whole time. We are lacking **token-level credit**.") },
-        ]}
-        render={(i) => <Credit i={i} />}
-      />
       <Card title={{ en: "Problem 3: nothing limits how far a step goes" }}>
-        <Flow>
-          <Chip tone="a">good starting model (after SFT)</Chip>
-          <span>→</span>
-          <Chip tone="b">one huge update</Chip>
-          <span>→</span>
-          <Chip tone="b">?</Chip>
-        </Flow>
+        <P t="Even from a good starting model (after SFT), one huge update can do damage:" />
         <Table head={["risk", "what happens"]} rows={[
           ["regression", "abilities learned earlier get lost"],
           ["reward hacking", "the model games an imperfect reward model instead of getting better"],
@@ -80,7 +68,11 @@ export function Problems03() {
         <Small t="We need a way to measure how far the new policy has moved, and to hold it back." />
       </Card>
       <Card title={{ en: "Summary" }}>
-        <Tex block>{"\\text{noisy gradients}\\qquad\\text{no token credit}\\qquad\\text{unlimited steps}"}</Tex>
+        <ol style={{ marginTop: 0 }}>
+          <li>noisy gradients</li>
+          <li>no token-level credit</li>
+          <li>no limit on the size of a step</li>
+        </ol>
         <Small t="The next lessons solve these one by one." />
       </Card>
     </>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Card, Rich, Walkthrough, l, type WalkStep, Bidi } from "../components/ui";
 import { useI18n } from "../i18n";
 import { encodeWord, learn, type Corpus, type Merge } from "../lib/bpe";
@@ -55,21 +55,16 @@ const steps: WalkStep[] = [
 
 function Timeline() {
   const eras: [string, string][] = [
-    ["2010s", "Task-specific NLP models (sentiment, translation, named entities), mostly recurrent networks"],
-    ["2017", "The Transformer: \"Attention Is All You Need\" (Vaswani et al.)"],
+    ["2010s", "task-specific NLP models (sentiment, translation, named entities), mostly recurrent networks"],
+    ["2017", "the Transformer: *Attention Is All You Need* (Vaswani et al.)"],
     ["2022", "ChatGPT: the \"conversational\" era"],
-    ["Now", "The \"agentic\" era: coding agents that plan, call tools and act"],
+    ["Now", "the \"agentic\" era: coding agents that plan, call tools and act"],
   ];
   return (
     <Card title={l("Where this fits")}>
-      <div className="row" style={{ alignItems: "stretch", gap: 10 }}>
-        {eras.map((e, i) => (
-          <div key={i} className="grow" style={{ border: "1px solid var(--line)", borderRadius: 10, padding: "8px 12px", background: "var(--bg)", minWidth: 160 }}>
-            <div style={{ color: "var(--accent)", fontWeight: 700 }}><Bidi text={e[0]} /></div>
-            <div className="small"><Bidi text={e[1]} /></div>
-          </div>
-        ))}
-      </div>
+      <ul style={{ margin: 0, paddingInlineStart: 20 }}>
+        {eras.map(([year, what]) => <li key={year}><Rich text={`**${year}**: ${what}`} /></li>)}
+      </ul>
     </Card>
   );
 }
@@ -85,32 +80,30 @@ function Pipeline() {
     { title: "Transformer", ex: "the model", lesson: "lessons 4-5" },
     { title: "next token", ex: "P(is) = 0.4 ...", lesson: "lesson 6" },
   ];
-  const w = 98, gap = 12;
   return (
     <Card>
       <p>
         <Rich text={t(l(
-          "A large language model, such as the chatbots we now use every day, does something that looks simple from outside: it takes text in and gives text back. Translation is the same kind of task. Give it \"A cute teddy bear is reading.\" and it should write the French translation; in a chat, it continues the conversation one word at a time. Inside, though, these models are neural networks, and a network can only add and multiply numbers. Between the text we see and the numbers a network can work with, there is a gap."))} />
+          "A large language model, such as the chatbots we now use every day, does something that looks simple from outside: it takes text in and gives text back. Translation is the same kind of task. Give it \"A cute teddy bear is reading.\" and it should write the French translation; in a chat, it continues the conversation one token at a time (a token is a word or a piece of a word). Inside, though, these models are neural networks, and a network only does arithmetic on numbers. Between the text we see and the numbers a network can work with, there is a gap."))} />
       </p>
       <p>
         <Rich text={t(l(
           "Everything in this session is about closing that gap, one step at a time. First the text becomes numbers. Then each number becomes a vector that carries the meaning of that piece of text. After that we look at how these vectors can look at one another, so that the model can tell which word relates to which, and finally we assemble everything into a model called the Transformer, the architecture behind today's LLMs. The figure below shows the whole road; we are standing at its very start."))} />
       </p>
-      <svg viewBox={`0 0 ${stages.length * (w + gap) + 8} 100`} width="100%" style={{ maxWidth: 660, direction: "ltr" }}>
-        <defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)" /></marker></defs>
-        {stages.map((s, i) => {
-          const x = 4 + i * (w + gap);
-          return (
-            <g key={i}>
-              {i > 0 && <line x1={x - gap + 1} y1={34} x2={x - 1} y2={34} stroke="var(--muted)" markerEnd="url(#pa)" />}
-              <rect x={x} y={10} width={w} height={48} rx={9} fill={s.hot ? "color-mix(in srgb, var(--accent) 30%, var(--panel))" : "var(--panel)"} stroke={s.hot ? "var(--accent)" : "var(--ink)"} strokeWidth={s.hot ? 2.5 : 1} />
-              <text x={x + w / 2} y={30} textAnchor="middle" fontSize="12" fontWeight={700} fill="var(--ink)">{s.title}</text>
-              <text x={x + w / 2} y={47} textAnchor="middle" fontSize="7.8" fill="var(--muted)">{s.ex}</text>
-              <text x={x + w / 2} y={78} textAnchor="middle" fontSize="12" fill={s.hot ? "var(--accent)" : "var(--muted)"}>{s.lesson}</text>
-            </g>
-          );
-        })}
-      </svg>
+      <div dir="ltr" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "flex-start", gap: "12px 6px" }}>
+        {stages.map((st, i) => (
+          <div key={st.title} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            {i > 0 && <span className="muted">→</span>}
+            <div style={{ textAlign: "center" }}>
+              <div style={{ border: st.hot ? "2px solid var(--accent)" : "1px solid var(--ink)", background: st.hot ? "color-mix(in srgb, var(--accent) 30%, var(--panel))" : "var(--panel)", borderRadius: 9, padding: "4px 8px", minWidth: 92 }}>
+                <div style={{ fontWeight: 700, fontSize: ".8rem" }}>{st.title}</div>
+                <div className="muted" style={{ fontSize: ".7rem" }}>{st.ex}</div>
+              </div>
+              <div style={{ fontSize: ".75rem", minHeight: "1.3em", color: st.hot ? "var(--accent)" : "var(--muted)" }}>{st.lesson}</div>
+            </div>
+          </div>
+        ))}
+      </div>
     </Card>
   );
 }
@@ -159,13 +152,13 @@ function Granularity() {
       title={l("Try it: three ways to cut the same text")}
       note={l(`All three use the tiny training corpus "${CORP}". Word-level only knows words from that corpus. BPE was trained on it with 30 merges.`)}
     >
-      <input type="text" value={text} onChange={(e) => setText(e.target.value)} dir="ltr" />
+      <input type="text" aria-label="sentence to tokenize" value={text} onChange={(e) => setText(e.target.value)} dir="ltr" />
       <div style={{ marginTop: 12 }}>
         {row("word-level", wordTok, (x) => x === "[UNK]")}
         {row("character-level", charTok)}
         {row("subword (BPE)", bpeTok)}
       </div>
-      <p className="small muted"><Rich text={t(l("Words missing from the corpus become [UNK] at word level: the information is lost. Character level never fails but is long. BPE never fails (it falls back to smaller pieces) and stays much shorter than characters."))} /></p>
+      <p className="small muted"><Rich text={t(l("Words missing from the corpus become [UNK] at word level: the information is lost. Character level is long, but it only fails on a character it has never seen. BPE falls back to smaller pieces, down to single characters, so it has the same weak spot and stays much shorter. This demo also lowercases the text first; real tokenizers usually keep capital letters."))} /></p>
     </Card>
   );
 }
@@ -178,42 +171,6 @@ function Special() {
       <p style={{ marginBottom: 0 }}>
         <Rich text={t(l(
           "Besides subwords the vocabulary holds **special tokens**: `[UNK]` (unknown), `[BOS]` / `[EOS]` (begin / end of sequence, so the model knows where a sequence starts and when to stop generating) and `[PAD]` (padding). Conventions differ between models, but the idea is the same. Padding exists because a model processes many sequences at once as one rectangular table, so shorter ones are filled up to the same length; the filler carries no information and later lessons show how the model is told to ignore it."))} />
-      </p>
-    </Card>
-  );
-}
-
-function Playground() {
-  const { t } = useI18n();
-  const [text, setText] = useState(CORP);
-  const [n, setN] = useState(12);
-  const [word, setWord] = useState("lowest");
-  const { merges } = useMemo(() => learn(text, n), [text, n]);
-  const toks = useMemo(() => (word.trim() ? encodeWord(word.trim().split(/\s+/)[0], merges) : []), [word, merges]);
-  return (
-    <Card title={l("Try it: train your own BPE")}>
-      <label className="small muted"><Bidi text={t(l("Training corpus"))} /></label>
-      <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} />
-      <div className="row" style={{ marginTop: 10 }}>
-        <div className="grow">
-          <label className="small muted" dir="ltr">merges: {n} (actual: {merges.length})</label>
-          <input type="range" min={0} max={40} value={n} onChange={(e) => setN(+e.target.value)} />
-        </div>
-        <div className="grow">
-          <label className="small muted"><Bidi text={t(l("Word to tokenize (may be unseen)"))} /></label>
-          <input type="text" value={word} onChange={(e) => setWord(e.target.value)} dir="ltr" />
-        </div>
-      </div>
-      <p style={{ marginBottom: 4 }}><Bidi text={t(l("Tokens:"))} /></p>
-      <div className="chips">{toks.map((x, i) => <span key={i} className="chip new">{x}</span>)}</div>
-      <p className="small muted" dir="ltr">{toks.length} tokens for {word.trim().length + 1} symbols</p>
-      <p style={{ marginBottom: 4 }}><Bidi text={t(l("Learned merges, in order:"))} /></p>
-      <div className="chips">
-        {merges.map((m, i) => <span key={i} className="chip">{i + 1}. {m.pair[0]}+{m.pair[1]} ({m.count})</span>)}
-      </div>
-      <p className="small muted">
-        <Bidi text={t(l(
-          "Try 0 merges (pure characters), then raise it. Notice how an unseen word still gets tokenized: it falls back to smaller pieces."))} />
       </p>
     </Card>
   );
@@ -236,7 +193,7 @@ export function Tokenization() {
         </p>
         <p>
           <Rich text={t(l(
-            "**Byte-pair encoding (BPE)** is the classic way to learn subwords from data: start from characters and repeatedly turn the most frequent adjacent pair into a new piece (this step is called a **merge**). Sennrich et al. (2016) adapted it for automatic machine translation systems."))} />
+            "**Byte-pair encoding (BPE)** is the classic way to learn subwords from data: start from characters and repeatedly turn the most frequent adjacent pair into a new piece (this step is called a **merge**). Sennrich et al. (2016) adapted it for automatic machine translation systems. Their version first cuts the text at spaces, so it cannot join two words into one piece. The examples in this session still treat \"teddy bear\" as a single token, only to keep the pictures short."))} />
         </p>
       </Card>
       <WhyCut />
@@ -266,14 +223,21 @@ export function Tokenization() {
       <Card title={l("What real LLMs do")}>
         <p>
           <Rich text={t(l(
-            "Production tokenizers usually run BPE on **bytes** instead of characters (as in GPT-2), so every possible string can be encoded and no unknown token is needed. Vocabularies range from tens of thousands (GPT-2 has about 50,000) to a few hundred thousand tokens in recent models, with around 200,000 being common. A tokenizer meant for several languages has to be trained on text from all of them, and because one vocabulary is shared by every language, text in a single language can end up with longer sequences than it would under a tokenizer built only for that language. Variants such as WordPiece and Unigram exist, but the idea is the same: a learned subword vocabulary. Token boundaries also explain odd model behavior, for example why counting letters in a word is hard."))} />
+            "Production tokenizers usually run BPE on **bytes** instead of characters (as in GPT-2), so every possible string can be encoded and no unknown token is needed. Vocabularies range from tens of thousands (GPT-2 has about 50,000) to a few hundred thousand tokens in recent models, with many between 100,000 and 250,000."))} />
+        </p>
+        <p>
+          <Rich text={t(l(
+            "A tokenizer meant for several languages has to be trained on text from all of them, and because one vocabulary is shared by every language, text in a single language can end up with longer sequences than it would under a tokenizer built only for that language."))} />
+        </p>
+        <p style={{ marginBottom: 0 }}>
+          <Rich text={t(l(
+            "Variants such as WordPiece and Unigram exist, but the idea is the same: a learned subword vocabulary. Token boundaries also explain odd model behavior, for example why counting letters in a word is hard."))} />
         </p>
       </Card>
       <ByteView />
       <WhyCare />
       <CostExplorer />
       <LetterBlind />
-      <Playground />
       <Special />
       <BatchPadding />
     </>

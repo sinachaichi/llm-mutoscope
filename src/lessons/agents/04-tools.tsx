@@ -5,7 +5,7 @@ import { Chip, Flow, Stack, Table } from "../rl/parts";
 function Call({ i }: { i: number }) {
   return (
     <Stack>
-      <Flow><Chip tone="b">“Find a bear near me!”</Chip><Chip dim={i > 0}>+ list of functions</Chip></Flow>
+      <Flow><Chip tone="b">“Find a bear near me!”</Chip><Chip dim={i > 0}>+ list of functions</Chip><Chip dim={i > 0}>+ your location: (37.42, -122.17)</Chip></Flow>
       <div className="small muted">↓ LLM</div>
       <Chip tone="a" dim={i < 1}><code>find_teddy_bear(location=(37.42, -122.17))</code></Chip>
       <div className="small muted">↓ your program runs it</div>
@@ -41,7 +41,7 @@ export function Tools04() {
       </Card>
       <Walkthrough
         steps={[
-          { text: l("The prompt holds the question **and a description of the available functions**.") },
+          { text: l("The prompt holds the question **and a description of the available functions**, plus facts your program knows, such as the user's location.") },
           { text: l("**1.** The model does not run anything. It writes which function to call, with which arguments.") },
           { text: l("**2.** Your program makes the call to the backend and gets data back.") },
           { text: l("**3.** The data goes back to the model, which writes the answer.") },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bm25, chunk, compact, connectors, hybrid, promptCost, retrievalMetrics, type Message } from "./agents";
+import { bm25, chunk, compact, hybrid, promptCost, retrievalMetrics, type Message } from "./agents";
 
 describe("agents", () => {
   it("chunks with overlap and covers every word", () => {
@@ -22,9 +22,6 @@ describe("agents", () => {
     expect(m.rr).toBeCloseTo(0.5);
     expect(m.ndcg).toBeCloseTo((1 / Math.log2(3) + 0.5) / (1 + 1 / Math.log2(3) + 0.5));
     expect(retrievalMetrics([true, true, false], 2).ndcg).toBeCloseTo(1);
-  });
-  it("counts connectors", () => {
-    expect(connectors(3, 4)).toEqual({ direct: 12, shared: 7 });
   });
   it("caches only the unchanged prefix", () => {
     const fixed = { name: "tools", tokens: 1000, same: true }, fresh = { name: "prompt", tokens: 100, same: false };

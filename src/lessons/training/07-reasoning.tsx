@@ -1,24 +1,24 @@
 import { useMemo, useState } from "react";
-import { Card, LinePlot, Rich, Tex } from "../../components/ui";
+import { Card, LinePlot, Tex } from "../../components/ui";
 import { advantages, groupTraining } from "../../lib/train";
-import { P, Pill, Range, Small } from "../llms/kit";
+import { P, Range, Small } from "../llms/kit";
 
 /* ---------- reasoning output ---------- */
 function Chain() {
-  const [think, setThink] = useState(false);
-  const [show, setShow] = useState(false);
+  const answer = (name: string, chain: string | null, text: string) => (
+    <div style={{ display: "grid", gap: 4 }}>
+      <b className="small">{name}</b>
+      {chain && <div className="chip" style={{ whiteSpace: "normal", borderStyle: "dashed" }}>{chain}</div>}
+      <div className="chip new" style={{ justifySelf: "start" }}>{text}</div>
+    </div>
+  );
   return (
-    <Card title={{ en: "Try it: answering with a reasoning chain" }} note={{ en: "Example output (illustrative), with 2026 as the current year." }}>
+    <Card title={{ en: "Answering with a reasoning chain" }} note={{ en: "Example output (illustrative), with 2026 as the current year." }}>
       <P t="Here **reasoning** means solving a problem, not recalling a fact. Asking for the steps first (chain of thought) helps, but we want the model to do it **by itself**. A reasoning model writes a chain between special tokens, then the answer. The chain is ordinary output: you pay for those tokens even when a product hides them." />
-      <div className="row" style={{ gap: 6 }}>
-        <Pill on={!think} onClick={() => setThink(false)}>direct answer</Pill>
-        <Pill on={think} onClick={() => setThink(true)}>reasoning model</Pill>
-        {think && <Pill on={show} onClick={() => setShow(!show)}>show the hidden chain</Pill>}
-      </div>
-      <div dir="ltr" style={{ display: "grid", gap: 6, marginTop: 10 }}>
+      <div dir="ltr" style={{ display: "grid", gap: 12 }}>
         <div className="chip" style={{ justifySelf: "start" }}>My bear was born in 2020. How old is it?</div>
-        {think && <div className="chip" style={{ justifySelf: "end", whiteSpace: "normal", borderStyle: "dashed", opacity: show ? 1 : 0.55 }}>{show ? "<think> The current year is 2026. The bear was born in 2020. 2026 − 2020 = 6. </think>" : "<think> … </think>  (hidden, still billed)"}</div>}
-        <div className="chip new" style={{ justifySelf: "end" }}>{think ? "It is 6 years old." : "7."}</div>
+        {answer("direct answer", null, "7.")}
+        {answer("reasoning model (dashed: the chain, often hidden but billed)", "<think> The current year is 2026. The bear was born in 2020. 2026 − 2020 = 6. </think>", "It is 6 years old.")}
       </div>
       <Small t="Providers often hide the full chain: it can contain private information from the conversation, and others could train their models on it." />
     </Card>
@@ -38,7 +38,7 @@ function Group() {
       <Tex block>{"A_i=\\frac{r_i-\\text{mean}(r_1,\\dots,r_G)}{\\text{std}(r_1,\\dots,r_G)}"}</Tex>
       <div dir="ltr" style={{ display: "flex", gap: 6, justifyContent: "center", alignItems: "stretch" }}>
         {g.map((ok, i) => (
-          <button key={i} className="pill" style={{ flex: 1, maxWidth: 80, padding: "4px 2px" }} onClick={() => setG(g.map((x, k) => (k === i ? !x : x)))}>
+          <button key={i} className="pill" style={{ flex: 1, maxWidth: 80, padding: "4px 0", fontSize: ".75rem", minWidth: 0 }} onClick={() => setG(g.map((x, k) => (k === i ? !x : x)))}>
             <div className="small">answer {i + 1}</div>
             <b>{ok ? "✓" : "✗"}</b>
             <div style={{ height: 60, position: "relative" }}>
@@ -72,7 +72,7 @@ function Run() {
         ))}
       </div>
       <LinePlot series={[run.history.map((h) => h[2])]} yMin={0} yMax={1} xLabel="training step" yLabel="probability of the correct answer" />
-      <Small t="DeepSeek-R1, the first open model to describe this recipe in detail (January 2025), reports that both performance and the length of the reasoning chains grow during this stage." />
+      <Small t="DeepSeek-R1 (January 2025), which describes this recipe in detail, reports that both performance and the length of the reasoning chains grow during this stage." />
     </Card>
   );
 }
@@ -83,33 +83,32 @@ const STUDENT = [0.9, 0.95, 0.85, 0.9, 0.2, 0.7, 0.35];
 const TEACHER = [0.9, 0.95, 0.9, 0.9, 0.01, 0.6, 0.02];
 const BETTER = ["", "", "", "", "2", "", "14"];
 function Distill() {
-  const [mode, setMode] = useState<"sft" | "rl" | "opd">("rl");
-  const rows = {
-    sft: { who: "written by someone else", signal: "every token, but not the model's own text (off-policy)" },
-    rl: { who: "written by the model", signal: "one number for the whole answer (sparse)" },
-    opd: { who: "written by the model (the student)", signal: "a teacher judges every token (dense)" },
-  }[mode];
+  const rows = [
+    { name: "SFT", words: ["f'(x)", "=", "6x", "+", "2", "so", "14"], signal: "Text written by someone else (off-policy). Every token is graded.", kind: "sft" },
+    { name: "RL (GRPO)", words: WORDS, signal: "Text written by the model. One number for the whole answer (sparse).", kind: "rl" },
+    { name: "on-policy distillation", words: WORDS, signal: "Text written by the model, the student. A teacher judges every token (dense); darker means a bigger disagreement.", kind: "opd" },
+  ];
   return (
-    <Card title={{ en: "Try it: where does the learning signal come from?" }} note={{ en: "The student solves the derivative of 3x² + 2x − 5 at x = 2 and makes a mistake. Token probabilities are made up (illustrative)." }}>
+    <Card title={{ en: "Where does the learning signal come from?" }} note={{ en: "The student solves the derivative of 3x² + 2x − 5 at x = 2 and makes a mistake. Token probabilities are made up (illustrative)." }}>
       <P t="GRPO's signal is coarse: the whole answer is right or wrong. SFT grades every token, but on text the model did not write. **On-policy distillation** takes both strengths: the student writes, and a teacher model is asked, token by token, what it would have written." />
-      <div className="row" style={{ gap: 6 }}>
-        <Pill on={mode === "sft"} onClick={() => setMode("sft")}>SFT</Pill>
-        <Pill on={mode === "rl"} onClick={() => setMode("rl")}>RL (GRPO)</Pill>
-        <Pill on={mode === "opd"} onClick={() => setMode("opd")}>on-policy distillation</Pill>
-      </div>
-      <p className="small" style={{ margin: "8px 0" }}><Rich text={`**Text:** ${rows.who}. **Signal:** ${rows.signal}.`} /></p>
-      <div className="chips" dir="ltr" style={{ justifyContent: "center", alignItems: "flex-end" }}>
-        {(mode === "sft" ? ["f'(x)", "=", "6x", "+", "2", "so", "14"] : WORDS).map((w, i) => {
-          const gap = Math.abs(STUDENT[i] - TEACHER[i]);
-          const shade = mode === "opd" ? Math.round(Math.min(1, gap / 0.35) * 70) : mode === "rl" ? 40 : 30;
-          return (
-            <span key={i} className="chip" style={{ textAlign: "center", background: `color-mix(in srgb, ${mode === "rl" ? "var(--accent2)" : "var(--accent)"} ${shade}%, transparent)` }}>
-              {w}{mode === "opd" && BETTER[i] && <div className="small muted">teacher: {BETTER[i]}</div>}
-            </span>
-          );
-        })}
-        {mode === "rl" && <b className="chip">✗ reward 0</b>}
-      </div>
+      {rows.map((row) => (
+        <div key={row.kind} style={{ marginTop: 14 }}>
+          <b className="small">{row.name}</b>
+          <div className="small muted" style={{ marginBottom: 4 }}>{row.signal}</div>
+          <div className="chips" dir="ltr" style={{ alignItems: "flex-start" }}>
+            {row.words.map((w, i) => {
+              const gap = Math.abs(STUDENT[i] - TEACHER[i]);
+              const shade = row.kind === "opd" ? Math.round(Math.min(1, gap / 0.35) * 70) : row.kind === "rl" ? 0 : 30;
+              return (
+                <span key={i} className="chip" style={{ textAlign: "center", background: `color-mix(in srgb, var(--accent) ${shade}%, transparent)` }}>
+                  {w}{row.kind === "opd" && BETTER[i] && <div className="small muted">teacher: {BETTER[i]}</div>}
+                </span>
+              );
+            })}
+            {row.kind === "rl" && <b className="chip" style={{ borderColor: "var(--bad)" }}>✗ reward 0</b>}
+          </div>
+        </div>
+      ))}
       <Small t="The teacher may be a stronger model, several specialists (one for maths, one for engineering), or the same model that was shown the reference solution: **self-distillation**." />
     </Card>
   );

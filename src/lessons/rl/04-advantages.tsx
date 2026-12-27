@@ -1,8 +1,7 @@
-import { useState } from "react";
 import { Card, l, Rich, Tex, Walkthrough } from "../../components/ui";
 import { tokenAdvantages } from "../../lib/rl";
-import { P, Pill, Small } from "../llms/kit";
-import { Chip, Flow, Stack } from "./parts";
+import { P, Small } from "../llms/kit";
+import { Chip, Flow, Stack, Table } from "./parts";
 
 const TOKENS = ["In", "the", "box", "."];
 const VALUES = [0.6, 0.7, 0.95, 1];
@@ -34,14 +33,12 @@ function Values({ i }: { i: number }) {
 }
 
 function Advantage() {
-  const [k, setK] = useState(2);
   const adv = tokenAdvantages(0.5, VALUES);
   return (
-    <Card title={{ en: "Try it: the advantage of each token" }} note={{ en: "The values are the lecture's example. The value 0.50 before the first answer token is an added illustrative number. The real computation is more refined than a single difference." }}>
+    <Card title={{ en: "The advantage of each token" }} note={{ en: "The values are illustrative, including the 0.50 before the first answer token. The real computation is more refined than a single difference." }}>
       <P t="An **advantage** asks: compared with what we expected, how much better did things get? In its simplest form, it is the value with the token minus the value without it:" />
       <Tex block>{"A(x,y_{<t},y_t)\\;\\approx\\;V(x,y_{\\le t})-V(x,y_{<t})"}</Tex>
-      <div className="row" dir="ltr">{TOKENS.map((t, i) => <Pill key={t} on={k === i} onClick={() => setK(i)}>{t}</Pill>)}</div>
-      <p><Rich text={`Token \`${TOKENS[k]}\`: $${VALUES[k].toFixed(2)}-${(k === 0 ? 0.5 : VALUES[k - 1]).toFixed(2)}$ = **+${adv[k].toFixed(2)}**.`} /></p>
+      <Table head={["token", "value before", "value after", "advantage"]} rows={TOKENS.map((t, k) => [<code>{t}</code>, (k === 0 ? 0.5 : VALUES[k - 1]).toFixed(2), VALUES[k].toFixed(2), "+" + adv[k].toFixed(2)])} />
       <Small t="The token `box` carries the answer, so it gets the largest share of the credit. That is exactly the token-level signal that was missing." />
     </Card>
   );
@@ -51,8 +48,7 @@ export function Advantages04() {
   return (
     <>
       <Card>
-        <P t="**PPO**, Proximal Policy Optimization, changes plain policy gradients in two ways: it maximises **advantages** instead of raw rewards, and it does **not let the policy move too far**. This lesson covers the first." />
-        <Tex block>{"J(\\theta)=\\underbrace{\\text{advantages}}_{\\text{this lesson}}\\;+\\;\\underbrace{\\text{stay close}}_{\\text{next lesson}}"}</Tex>
+        <P t="**PPO**, Proximal Policy Optimization, combines two ideas on top of plain policy gradients: it learns from **advantages** instead of raw rewards (an idea that is older than PPO), and it does **not let the policy move too far**. This lesson covers the first idea, the next one the second." last />
       </Card>
       <Walkthrough
         steps={[

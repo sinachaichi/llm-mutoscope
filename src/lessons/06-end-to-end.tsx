@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
-import { BarChart, Card, Heatmap, Rich, Walkthrough, l, type WalkStep } from "../components/ui";
+import { Fragment, useMemo, useState } from "react";
+import { BarChart, Card, Rich, Walkthrough, l, type WalkStep } from "../components/ui";
 import { ui, useI18n } from "../i18n";
 import { SRC_WORDS, TGT_WORDS, VOCAB, demoModel, idOf } from "../lib/demoModel";
-import { embed, forward } from "../lib/nn";
+import { forward } from "../lib/nn";
 
 const SRC_TOK = ["[BOS]", ...SRC_WORDS, "[EOS]"];
 const TGT_IN = ["[BOS]", ...TGT_WORDS];
@@ -10,49 +10,47 @@ const TGT_OUT = [...TGT_WORDS, "[EOS]"];
 const src = SRC_TOK.map(idOf);
 const tgtIn = TGT_IN.map(idOf);
 const FW = forward(demoModel, src, tgtIn);
-const FW1 = forward(demoModel, src, [idOf("[BOS]")]);
-const X0 = embed(demoModel, src, true);
-const SHORT: Record<string, string> = { "ours en peluche": "ours" };
-const short = (w: string) => SHORT[w] ?? (w.length > 6 ? w.slice(0, 5) + "…" : w);
-const norm = (m: number[][]) => { const mx = Math.max(...m.flat().map(Math.abs)) || 1; return m.map((r) => r.map((v) => v / mx)); };
+const short = (w: string) => (w === "ours en peluche" ? "ours" : w);
 const D = demoModel.cfg.dModel;
 
-function Viz({ i }: { i: number }) {
-  const lastDec = demoModel.cfg.N - 1;
-  const box = (title: string, el: React.ReactNode) => (
-    <div><div className="small muted" dir="ltr" style={{ marginBottom: 4 }}>{title}</div>{el}</div>
+/** An empty matrix: it shows the shape only, because the toy weights are random and the values mean nothing. */
+function Shape({ title, rows, cols, colNote }: { title: string; rows: string[]; cols: number; colNote: string }) {
+  return (
+    <div dir="ltr" style={{ width: "100%", maxWidth: 420, margin: "0 auto" }}>
+      <div className="small muted" style={{ marginBottom: 6 }}>{title}</div>
+      <div style={{ display: "grid", gridTemplateColumns: `max-content repeat(${cols}, minmax(0, 24px))`, gap: 2, alignItems: "center", justifyContent: "center" }}>
+        {rows.map((row, i) => (
+          <Fragment key={i}>
+            <span className="small" style={{ paddingRight: 6, textAlign: "right" }}>{row}</span>
+            {Array.from({ length: cols }, (_, j) => <span key={j} style={{ height: 18, border: "1px solid var(--accent2)", borderRadius: 3, background: "color-mix(in srgb, var(--accent2) 12%, var(--panel))" }} />)}
+          </Fragment>
+        ))}
+      </div>
+      <div className="small muted" style={{ marginTop: 4, textAlign: "center" }}>{colNote}</div>
+    </div>
   );
+}
+
+function Viz({ i }: { i: number }) {
+  const n = SRC_TOK.length, m = TGT_IN.length, V = VOCAB.length;
+  const rows = SRC_TOK.map(short), tgt = TGT_IN.map(short);
   if (i === 0)
     return (
       <div style={{ padding: 8 }}>
         <div className="small muted" dir="ltr">source text → tokens (with [BOS] / [EOS]) → ids</div>
         <div className="chips" style={{ marginTop: 6 }}>{SRC_TOK.map((w, k) => <span key={k} className="chip new">{w}<span className="muted"> · {src[k]}</span></span>)}</div>
-        <p className="small muted" dir="ltr" style={{ marginBottom: 0 }}><Rich text={`shape: $(${SRC_TOK.length},)$, integers in $[0, V)$ with $V=${VOCAB.length}$ in this toy vocabulary`} /></p>
+        <p className="small muted" dir="ltr" style={{ marginBottom: 0 }}><Rich text={`shape: $(${n},)$, integers in $[0, V)$ with $V=${V}$ in this toy vocabulary`} /></p>
       </div>
     );
-  if (i === 1)
-    return box(`encoder input = √d_model · E[ids] + PE      shape (${SRC_TOK.length}, ${D})`, <Heatmap m={norm(X0)} cell={26} diverging rowLabels={SRC_TOK.map(short)} colLabels={Array.from({ length: D }, (_, k) => "d" + (k + 1))} />);
-  if (i === 2)
-    return (
-      <div className="row" style={{ alignItems: "flex-start", justifyContent: "center", gap: 24 }}>
-        {box(`self-attention weights, layer 1, head 1   (${SRC_TOK.length}, ${SRC_TOK.length})`, <Heatmap m={FW.encAttn[0][0].weights} cell={24} rowLabels={SRC_TOK.map(short)} colLabels={SRC_TOK.map((w) => short(w).slice(0, 3))} />)}
-      </div>
-    );
-  if (i === 3)
-    return box(`encoder output: context-aware embeddings    (${FW.encOut.length}, ${D})`, <Heatmap m={norm(FW.encOut)} cell={26} diverging rowLabels={SRC_TOK.map(short)} colLabels={Array.from({ length: D }, (_, k) => "d" + (k + 1))} />);
-  if (i === 4)
-    return (
-      <div style={{ padding: 8, width: "100%" }}>
-        <div className="small muted" dir="ltr">decoder input: [BOS] only → P(first token), softmax over V = {VOCAB.length}</div>
-        <BarChart values={FW1.probs[0]} labels={VOCAB.map((w) => short(w))} min={0} max={Math.max(...FW1.probs[0]) * 1.2} height={100} />
-        <p className="small muted" style={{ marginBottom: 0 }}>{`The weights are random, so this distribution means nothing (${ui.illustrative.en}). What is real: it is a vector of V probabilities summing to ${FW1.probs[0].reduce((a, b) => a + b).toFixed(2)}.`}</p>
-      </div>
-    );
+  if (i === 1) return <Shape title={`encoder input: one row per token, shape (${n}, ${D})`} rows={rows} cols={D} colNote={`${D} numbers per token`} />;
+  if (i === 2) return <Shape title={`self-attention weights, one head, shape (${n}, ${n})`} rows={rows} cols={n} colNote="one column per source token" />;
+  if (i === 3) return <Shape title={`encoder output, shape (${FW.encOut.length}, ${D})`} rows={rows} cols={D} colNote={`${D} numbers per token, now informed by the whole sentence`} />;
+  if (i === 4) return <Shape title={`P(first token), shape (1, ${V})`} rows={["[BOS]"]} cols={V} colNote={`one probability per vocabulary token (${V}), summing to 1`} />;
   if (i === 5)
     return (
-      <div className="row" style={{ alignItems: "flex-start", justifyContent: "center", gap: 24 }}>
-        {box(`cross-attention, last layer, head 1   (${TGT_IN.length} tgt × ${SRC_TOK.length} src)`, <Heatmap m={FW.decCross[lastDec][0].weights} cell={24} rowLabels={TGT_IN.map(short)} colLabels={SRC_TOK.map((w) => short(w).slice(0, 3))} />)}
-        {box(`output probabilities   (${FW.probs.length} × V=${VOCAB.length}), colour = p / max`, <Heatmap m={FW.probs.map((r) => { const mx = Math.max(...FW.probs.flat()); return r.map((v) => v / mx); })} cell={22} rowLabels={TGT_IN.map(short)} colLabels={VOCAB.map((w) => short(w).slice(0, 2))} />)}
+      <div style={{ display: "flex", flexDirection: "column", gap: 18, width: "100%", padding: "8px 0" }}>
+        <Shape title={`cross-attention, one head: ${m} target rows × ${n} source columns`} rows={tgt} cols={n} colNote="one column per source token" />
+        <Shape title={`output probabilities: shape (${m}, ${V})`} rows={tgt} cols={V} colNote="one column per vocabulary token" />
       </div>
     );
   return (
@@ -73,12 +71,12 @@ function Viz({ i }: { i: number }) {
 }
 
 const steps: WalkStep[] = [
-  { text: l("We run the example end to end on a **tiny encoder-decoder with random weights** ($V=13$, $d_{\\text{model}}=8$, $h=2$, $d_{ff}=16$, $N=2$). Every shape and every computation below is real; only the weight values are meaningless because nothing is trained. **Step 1, tokenise:** add `[BOS]` and `[EOS]` and map tokens to ids.") },
+  { text: l("We run the example end to end on a **tiny encoder-decoder with random weights** ($V=13$, $d_{\\text{model}}=8$, $h=2$, $d_{ff}=16$, $N=2$). Every shape below is real. The weights are random, so the figures show shapes, not values. **Step 1, tokenise:** add `[BOS]` and `[EOS]` and map tokens to ids.") },
   { text: l("**Step 2, embed + position.** Look up each id in $E$, scale by $\\sqrt{d_{\\text{model}}}$ and add the sinusoidal position vector. The sentence is now one matrix of shape $(n_{src}, d_{\\text{model}})$, which is what the encoder consumes.") },
-  { text: l("**Step 3, encoder layers.** Each layer: self-attention (heatmap: how much each source token reads from each other; rows sum to 1), Add & Norm, FFN, Add & Norm. Shapes never change: $(n_{src}, d_{\\text{model}})\\to(n_{src}, d_{\\text{model}})$.") },
+  { text: l("**Step 3, encoder layers.** Each layer: self-attention (an $n\\times n$ matrix says how much each source token reads from each other one; rows sum to 1), Add & Norm, FFN, Add & Norm. Shapes never change: $(n_{src}, d_{\\text{model}})\\to(n_{src}, d_{\\text{model}})$.") },
   { text: l("**Step 4, encoder output.** After $N$ layers each source token has a vector that has absorbed information from the whole sentence. The encoder is done; it runs **once** per source sentence, and its output is reused at every decoding step.") },
-  { text: l("**Step 5, start decoding.** Feed the decoder `[BOS]`. After masked self-attention, cross-attention to the encoder output, FFN and the final linear + softmax we get a distribution over the vocabulary for the **first** target token. For example, it looks like $[0.001, 0.0003,\\dots,0.4,\\dots,0.002]$ with the highest mass on \"Un\".") },
-  { text: l("**Step 6, the full target at once.** Feeding `[BOS] Un ours en peluche mignon lit .` gives one distribution per position in a single pass: the output at position $j$ predicts token $j+1$. Left: cross-attention from each target position to the source. Right: the output probabilities.") },
+  { text: l("**Step 5, start decoding.** Feed the decoder `[BOS]`. After masked self-attention, cross-attention to the encoder output, FFN and the final linear + softmax we get a distribution over the vocabulary for the **first** target token. A trained model would give something like $[0.001, 0.0003,\\dots,0.4,\\dots,0.002]$, with the highest value on \"Un\". The toy model is untrained, so only the shape is shown.") },
+  { text: l("**Step 6, the full target at once.** Feeding `[BOS] Un ours en peluche mignon lit .` gives one distribution per position in a single pass: the output at position $j$ predicts token $j+1$. The first grid is cross-attention from each target position to the source, the second the output probabilities.") },
   { text: l("**Shape bookkeeping.** Everything that flows through the model, from this run (toy) and for the paper's base model. Learn to read this table: most Transformer bugs are shape bugs.") },
 ];
 
@@ -114,7 +112,7 @@ function Causality() {
       <div style={{ overflowX: "auto" }}>
         <table className="mat" dir="ltr">
           <thead><tr><th>output row</th>{changed.map((_, k) => <th key={k}>{k}</th>)}</tr></thead>
-          <tbody><tr><th>changed?</th>{changed.map((c, k) => <td key={k} style={{ background: c ? "color-mix(in srgb, var(--bad) 24%, transparent)" : "color-mix(in srgb, var(--good) 18%, transparent)" }}>{c ? "yes" : "no"}</td>)}</tr></tbody>
+          <tbody><tr><th>changed?</th>{changed.map((c, k) => <td key={k} style={{ background: c ? "color-mix(in srgb, var(--accent2) 24%, transparent)" : "transparent" }}>{c ? "yes" : "no"}</td>)}</tr></tbody>
         </table>
       </div>
       <p className="small muted"><Rich text={t(l("Only rows $\\ge j$ change: output $i$ depends on inputs $0..i$ and on the source, never on later inputs. So one parallel pass equals $m$ separate next-token predictions. (A unit test proves this for the whole model.)"))} /></p>
@@ -141,7 +139,7 @@ function Inference() {
   return (
     <Card
       title={l("Inference: one token at a time")}
-      note={l(`The probabilities below are ${t(ui.illustrative)} written by hand to show the loop; they are not produced by the random toy model.`)}
+      note={l(`The probabilities are ${t(ui.illustrative)}, written by hand to show the loop; they are not produced by the random toy model.`)}
     >
       <p>
         <Rich text={t(l(
@@ -154,7 +152,7 @@ function Inference() {
         <>
           <div className="small muted" dir="ltr" style={{ marginTop: 10 }}>P(next token):</div>
           <BarChart values={cur.dist.map((d) => d[1])} labels={cur.dist.map((d) => short(d[0]))} min={0} max={1} height={80} highlight={0} />
-          <p dir="ltr" className="small">greedy pick → <b>{cur.dist[0][0]}</b></p>
+          <p dir="ltr" className="small">greedy pick → <b>{cur.dist[0][0]}</b> <span className="muted">(top 5 tokens shown, illustrative)</span></p>
         </>
       ) : (
         <p dir="ltr"><b>[EOS]</b> → stop. Output: {generated.slice(0, -1).join(" ")}</p>
@@ -163,7 +161,7 @@ function Inference() {
         <button className="btn primary" disabled={finished} onClick={() => setK(k + 1)}>generate next token</button>
         <button className="btn" onClick={() => setK(0)}>reset</button>
       </div>
-      <p className="small muted"><Rich text={t(l("Note the cost: the decoder re-reads the whole prefix at every step. Real systems avoid recomputing the keys and values of earlier positions by caching them (the KV cache, session 5; not covered in this lecture)."))} /></p>
+      <p className="small muted"><Rich text={t(l("Note the cost: the decoder re-reads the whole prefix at every step. Real systems avoid recomputing the keys and values of earlier positions by caching them (the KV cache, explained in the LLM Systems session)."))} /></p>
     </Card>
   );
 }

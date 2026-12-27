@@ -1,35 +1,55 @@
 import { useMemo, useState } from "react";
-import { BarChart, Card, Heatmap, Rich, Walkthrough, l, type WalkStep, Bidi } from "../components/ui";
+import { BarChart, Card, Heatmap, Rich, Walkthrough, l, useNarrow, type WalkStep, Bidi } from "../components/ui";
 import { useI18n } from "../i18n";
 import { softmax } from "../lib/math";
 import { rnnGradientNorms } from "../lib/nn";
+import { Chip, Flow, Stack } from "./rl/parts";
 
 const SRC = ["A", "cute", "teddy bear", "is", "reading"];
 
 /* ---------- unrolled RNN ---------- */
+const DONE = [0, 1, 2, 5];
+
+/* A row on wide screens, a column on phones: the same boxes, never cut off. */
 function Unrolled({ i }: { i: number }) {
-  const px = (k: number) => 60 + k * 100;
-  const done = Math.min(i, SRC.length);
+  const narrow = useNarrow();
+  const done = DONE[i];
+  const at = (k: number): [number, number] => (narrow ? [150, 66 + k * 62] : [80 + k * 100, 90]);
+  const [W, H] = narrow ? [320, 360] : [560, 200];
   return (
-    <svg viewBox="0 0 560 200" width="100%" style={{ maxWidth: 560 }}>
+    <svg role="img" aria-label="A recurrent network unrolled over the tokens: each hidden state feeds the next" viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W }}>
       <defs>
         <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)" /></marker>
       </defs>
       {SRC.map((w, k) => {
-        const on = k < done;
+        const on = k < done, [x, y] = at(k);
         return (
           <g key={k} opacity={on || i === 0 ? 1 : 0.35}>
-            {k > 0 && <line x1={px(k - 1) + 26} y1={90} x2={px(k) - 28} y2={90} stroke="var(--accent)" strokeWidth={2} markerEnd="url(#arr)" opacity={on ? 1 : 0.4} />}
-            <rect x={px(k) - 26} y={66} width={52} height={48} rx={10} fill={k === done - 1 ? "color-mix(in srgb, var(--accent) 30%, var(--panel))" : "var(--panel)"} stroke="var(--ink)" />
-            <text x={px(k)} y={95} textAnchor="middle" fontSize="12" fill="var(--ink)">h{k + 1}</text>
-            <line x1={px(k)} y1={150} x2={px(k)} y2={116} stroke="var(--muted)" markerEnd="url(#arr)" />
-            <text x={px(k)} y={168} textAnchor="middle" fontSize="12" fill="var(--ink)">{w}</text>
-            <text x={px(k)} y={184} textAnchor="middle" fontSize="12" fill="var(--muted)">x{k + 1}</text>
+            {k > 0 && (narrow
+              ? <line x1={x} y1={y - 42} x2={x} y2={y - 23} stroke="var(--accent)" strokeWidth={2} markerEnd="url(#arr)" />
+              : <line x1={x - 74} y1={y} x2={x - 28} y2={y} stroke="var(--accent)" strokeWidth={2} markerEnd="url(#arr)" />)}
+            <rect x={x - 26} y={y - 20} width={52} height={40} rx={10} fill={k === done - 1 ? "color-mix(in srgb, var(--accent) 30%, var(--panel))" : "var(--panel)"} stroke="var(--ink)" />
+            <text x={x} y={y + 4} textAnchor="middle" fontSize="12" fill="var(--ink)">h{k + 1}</text>
+            {narrow ? (
+              <>
+                <line x1={x - 56} y1={y} x2={x - 29} y2={y} stroke="var(--muted)" markerEnd="url(#arr)" />
+                <text x={x - 60} y={y + 4} textAnchor="end" fontSize="12" fill="var(--ink)">{w}</text>
+                <text x={x + 36} y={y + 4} fontSize="12" fill="var(--muted)">x{k + 1}</text>
+              </>
+            ) : (
+              <>
+                <line x1={x} y1={150} x2={x} y2={112} stroke="var(--muted)" markerEnd="url(#arr)" />
+                <text x={x} y={168} textAnchor="middle" fontSize="12" fill="var(--ink)">{w}</text>
+                <text x={x} y={184} textAnchor="middle" fontSize="12" fill="var(--muted)">x{k + 1}</text>
+              </>
+            )}
           </g>
         );
       })}
-      <text x={20} y={95} textAnchor="middle" fontSize="12" fill="var(--muted)">h0=0</text>
-      <text x={280} y={30} textAnchor="middle" fontSize="12" fill="var(--accent)">{i === 0 ? "the same weights at every step" : `sequential steps done: ${done} of ${SRC.length}`}</text>
+      {narrow
+        ? <><text x={150} y={14} textAnchor="middle" fontSize="12" fill="var(--muted)">h₀ = 0</text><line x1={150} y1={19} x2={150} y2={43} stroke="var(--accent)" strokeWidth={2} markerEnd="url(#arr)" /></>
+        : <><text x={22} y={94} textAnchor="middle" fontSize="12" fill="var(--muted)">h₀ = 0</text><line x1={42} y1={90} x2={52} y2={90} stroke="var(--accent)" strokeWidth={2} markerEnd="url(#arr)" /></>}
+      <text x={W / 2} y={narrow ? H - 4 : 30} textAnchor="middle" fontSize="12" fill="var(--accent)">{i === 0 ? "the same weights at every step" : `sequential steps done: ${done} of ${SRC.length}`}</text>
     </svg>
   );
 }
@@ -37,10 +57,8 @@ function Unrolled({ i }: { i: number }) {
 const rnnSteps: WalkStep[] = [
   { text: l("A **recurrent neural network** keeps a hidden state $h_t$ that summarises everything read so far: $h_t=\\tanh(W_h h_{t-1}+W_x x_t+b)$, starting from $h_0=0$. The same weights $W_h, W_x$ are reused at every position, so the model handles any length.") },
   { text: l("Read \"A\": $h_1$ is computed from $h_0$ and $x_1$.") },
-  { text: l("Read \"cute\": $h_2$ needs $h_1$, so it cannot start before step 1 has finished.") },
-  { text: l("\"teddy bear\": $h_3$ now depends (indirectly) on $x_1, x_2, x_3$ through a chain of matrix products and $\\tanh$s.") },
-  { text: l("\"is\": the chain keeps growing. Computation is **inherently sequential**: $n$ tokens need $n$ steps in a row, which uses parallel hardware (GPUs) poorly.") },
-  { text: l("\"reading\": $h_5$ is a fixed-size vector that must hold the whole prefix. Depending on the task it is used differently: classification reads the last state, tagging reads every $h_t$, and generation feeds each output back as the next input.") },
+  { text: l("Read \"cute\": $h_2$ needs $h_1$, so it cannot start before the first step has finished.") },
+  { text: l("Read the rest, one token after another. Computation is **inherently sequential**: $n$ tokens need $n$ steps in a row, which uses parallel hardware (GPUs) poorly. $h_5$ is a fixed-size vector that must hold the whole prefix. Classification reads this last state, tagging reads every $h_t$, and generation feeds each output back as the next input.") },
 ];
 
 /* ---------- vanishing gradients ---------- */
@@ -71,9 +89,6 @@ function Vanishing() {
 /* ---------- LSTM ---------- */
 function Lstm() {
   const { t } = useI18n();
-  const [f, setF] = useState(0.95);
-  const K = 30;
-  const direct = Array.from({ length: K }, (_, i) => Math.pow(f, i + 1));
   return (
     <Card title={l("LSTM: an additive memory path")} note={l("Hochreiter & Schmidhuber, 1997.")}>
       <p>
@@ -85,11 +100,9 @@ function Lstm() {
       </div>
       <p>
         <Rich text={t(l(
-          "The key line is the first: the cell state is updated by **addition**, so along that path $\\partial c_t/\\partial c_{t-1}=\\text{diag}(f_t)$. If the forget gate stays near 1, the gradient along the cell path survives many steps. Slide the forget gate:"))} />
+          "The key line is the first: the cell state is updated by **addition**, so along that path $\\partial c_t/\\partial c_{t-1}=\\text{diag}(f_t)$, and after $k$ steps a constant gate $f$ leaves $f^k$ of the signal. With $f=0.95$, about 21% is left after 30 steps; with $f=0.5$, about one billionth. A gate that stays near 1 therefore carries the gradient a long way."))} />
       </p>
-      <div className="row" dir="ltr"><label className="grow">f = <b>{f.toFixed(2)}</b> (constant, per unit)<input type="range" min={0.5} max={1} step={0.01} value={f} onChange={(e) => setF(+e.target.value)} /></label></div>
-      <BarChart values={direct} labels={direct.map((_, i) => String(i + 1))} min={0} max={1} height={110} color="var(--accent3)" />
-      <p className="small muted"><Rich text={t(l("The bars show $f^k$, the direct cell-path gradient after $k$ steps. This is a simplification: gradients also flow through the gates and through $h$, and the gates are learned and input-dependent, so $f_t$ is not constant. LSTMs **reduce** vanishing gradients but do not remove the sequential bottleneck: step $t$ still waits for step $t-1$."))} /></p>
+      <p className="small muted"><Rich text={t(l("This is a simplification: gradients also flow through the gates and through $h$, and the gates are learned and input-dependent, so $f_t$ is not constant. LSTMs **reduce** vanishing gradients but do not remove the sequential bottleneck: step $t$ still waits for step $t-1$."))} /></p>
     </Card>
   );
 }
@@ -134,17 +147,13 @@ const ALIGN = RAW.map((r) => softmax(r));
 function Seq2Seq({ i }: { i: number }) {
   if (i === 0) {
     return (
-      <svg viewBox="0 0 700 200" width="100%" style={{ maxWidth: 700 }}>
-        {SRC.map((w, k) => (
-          <g key={k}><rect x={10 + k * 84} y={70} width={78} height={34} rx={8} fill="var(--panel)" stroke="var(--ink)" /><text x={49 + k * 84} y={91} textAnchor="middle" fontSize="12" fill="var(--ink)">{w}</text></g>
-        ))}
-        <rect x={440} y={62} width={44} height={50} rx={8} fill="color-mix(in srgb, var(--bad) 28%, var(--panel))" stroke="var(--bad)" />
-        <text x={462} y={92} textAnchor="middle" fontSize="12" fill="var(--ink)">c</text>
-        <text x={462} y={52} textAnchor="middle" fontSize="12" fill="var(--bad)">one fixed vector</text>
-        <text x={540} y={70} fontSize="12" fill="var(--ink)">decoder:</text>
-        {TGT.map((w, k) => <text key={k} x={540} y={90 + k * 16} fontSize="12" fill="var(--muted)">{w}</text>)}
-        <text x={235} y={140} textAnchor="middle" fontSize="12" fill="var(--muted)">everything about the source must fit through c</text>
-      </svg>
+      <Stack>
+        <Flow>{SRC.map((w) => <Chip key={w}>{w}</Chip>)}</Flow>
+        <div className="small muted">↓ the encoder reads them one by one</div>
+        <Flow><Chip tone="a">one fixed vector c</Chip></Flow>
+        <div className="small muted">↓ the decoder sees only c</div>
+        <Flow>{TGT.map((w) => <Chip key={w} tone="b">{w}</Chip>)}</Flow>
+      </Stack>
     );
   }
   const m = i === 1 ? [ALIGN[2]] : ALIGN;
@@ -152,7 +161,7 @@ function Seq2Seq({ i }: { i: number }) {
     <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: 20 }}>
       <div>
         <div className="small muted" dir="ltr">α (rows: target tokens, columns: source tokens)</div>
-        <Heatmap m={m} cell={34} rowLabels={i === 1 ? [TGT[2]] : TGT} colLabels={SRC.map((w) => w.slice(0, 6))} />
+        <Heatmap m={m} cell={46} rowLabels={i === 1 ? [TGT[2]] : TGT} colLabels={SRC.map((w) => (w === "teddy bear" ? "teddy" : w))} />
       </div>
       {i === 1 && <div dir="ltr" className="small"><div className="chips">{ALIGN[2].map((a, j) => <span key={j} className="chip">{SRC[j]} {a.toFixed(2)}</span>)}</div></div>}
     </div>
@@ -163,7 +172,6 @@ const s2sSteps: WalkStep[] = [
   { text: l("**The bottleneck.** In a sequence-to-sequence model an encoder RNN reads the source and the decoder RNN generates the target. In the basic design the decoder only sees the encoder's **final** hidden state, one fixed-size vector. Long sentences do not fit; the decoder cannot \"remember\" what the input said.") },
   { text: l("**Attention** (Bahdanau et al., 2014). Keep **all** encoder states $h_1..h_n$. For each output word $i$, score every source position against the decoder state $s_{i-1}$: $e_{ij}=a(s_{i-1},h_j)$, then $\\alpha_{ij}=\\text{softmax}_j(e_{ij})$ and the context $c_i=\\sum_j\\alpha_{ij}h_j$. Here for \"mignon\" (cute): most of the weight is on \"cute\".") },
   { text: l("Doing this for every output word gives an **alignment matrix**. Note the reordering: English \"cute teddy bear\" becomes French \"ours en peluche mignon\", so the alignment is not monotonic, and a fixed left-to-right memory would struggle. Each output word gets its own context vector $c_i$ instead of sharing one. (Numbers here are hand-set to illustrate; in a real model they are computed from learned states.)") },
-  { text: l("**The leap.** The scoring function $a$ was a small neural network in Bahdanau et al. (additive attention, with a bidirectional RNN encoder). But attention was still bolted onto RNNs. The 2017 paper asked: if attention gives direct access to every position, do we need the recurrence at all? \"Attention Is All You Need\" says no. That is the next lesson.") },
 ];
 
 export function Rnn() {
@@ -172,13 +180,16 @@ export function Rnn() {
     <>
       <Card>
         <p><Rich text={t(l("Embeddings are context free and ignore order. To model a sentence we need something that reads tokens **in order** and lets earlier words influence how later ones are represented. Before Transformers that something was the recurrent neural network. Knowing exactly where it breaks is what makes attention feel inevitable instead of magical."))} /></p>
-        <p style={{ marginBottom: 0 }}><Rich text={t(l("RNNs were used for three kinds of task: **classification** (one label for the whole text, e.g. sentiment), **multi-classification / tagging** (one label per token, e.g. named entities) and **generation** (text out, e.g. translation)."))} /></p>
+        <p style={{ marginBottom: 0 }}><Rich text={t(l("RNNs were used for three kinds of task: **classification** (one label for the whole text, e.g. sentiment), **tagging** (one label per token, e.g. named entities) and **generation** (text out, e.g. translation)."))} /></p>
       </Card>
       <Walkthrough steps={rnnSteps} render={(i) => <Unrolled i={i} />} />
       <Vanishing />
       <Lstm />
       <Summary />
       <Walkthrough steps={s2sSteps} render={(i) => <Seq2Seq i={i} />} />
+      <Card>
+        <p style={{ marginBottom: 0 }}><Rich text={t(l("**The leap.** The scoring function $a$ was a small neural network in Bahdanau et al. (additive attention, with a bidirectional RNN encoder). But attention was still bolted onto RNNs. The 2017 paper asked: if attention gives direct access to every position, do we need the recurrence at all? *Attention Is All You Need* says no. That is the next lesson."))} /></p>
+      </Card>
     </>
   );
 }

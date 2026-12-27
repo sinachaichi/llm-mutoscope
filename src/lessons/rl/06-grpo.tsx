@@ -1,7 +1,6 @@
-import { useState } from "react";
-import { Card, l, Rich, Tex, Walkthrough } from "../../components/ui";
+import { Card, l, Tex, Walkthrough } from "../../components/ui";
 import { advantages } from "../../lib/train";
-import { P, Pill, Small } from "../llms/kit";
+import { P, Small } from "../llms/kit";
 import { Chip, Stack, Table } from "./parts";
 
 const OUT = ["Kitchen", "Room", "Kitchen", "Garden"];
@@ -26,22 +25,6 @@ function Group({ i }: { i: number }) {
   );
 }
 
-function Play() {
-  const [ok, setOk] = useState([true, false, false, false]);
-  const r = ok.map((x) => (x ? 1 : 0));
-  const adv = advantages(r);
-  const mean = r.reduce<number>((s, x) => s + x, 0) / r.length;
-  return (
-    <Card title={{ en: "Try it: the group is the baseline" }}>
-      <P t="Mark which of the four answers are correct:" />
-      <div className="row" dir="ltr">{ok.map((x, i) => <Pill key={i} on={x} onClick={() => setOk(ok.map((y, j) => (j === i ? !y : y)))}>answer {i + 1} {x ? "✓" : "✗"}</Pill>)}</div>
-      <Tex block>{"\\hat A_i=\\frac{R(q,o_i)-\\mathrm{mean}\\big(R(q,o_1),\\dots,R(q,o_G)\\big)}{\\mathrm{std}\\big(R(q,o_1),\\dots,R(q,o_G)\\big)}"}</Tex>
-      <Table head={["", "1", "2", "3", "4"]} rows={[["reward", ...r], ["advantage", ...adv.map((a) => (a > 0 ? "+" : "") + a.toFixed(2))]]} />
-      <p style={{ marginBottom: 0 }}><Rich text={`Group mean **${mean.toFixed(2)}**.${adv.every((a) => a === 0) ? " All answers are equal, so this prompt teaches nothing." : mean <= 0.25 ? " A rare success gets a large push." : ""}`} /></p>
-    </Card>
-  );
-}
-
 export function Grpo06() {
   return (
     <>
@@ -58,9 +41,12 @@ export function Grpo06() {
         ]}
         render={(i) => <Group i={i} />}
       />
-      <Play />
+      <Card title={{ en: "The group is the baseline" }}>
+        <Tex block>{"\\hat A_i=\\frac{R(q,o_i)-\\mathrm{mean}\\big(R(q,o_1),\\dots,R(q,o_G)\\big)}{\\mathrm{std}\\big(R(q,o_1),\\dots,R(q,o_G)\\big)}"}</Tex>
+        <P t="If all answers are equally good or equally bad, every advantage is zero and this prompt teaches nothing. A rare success in a group of failures gets a large push." last />
+      </Card>
       <Card title={{ en: "The full objective" }}>
-        <Tex block>{"J=\\mathbb{E}\\Big[\\frac1G\\sum_{i=1}^{G}\\frac{1}{|o_i|}\\sum_{t=1}^{|o_i|}\\Big\\{\\underbrace{\\min\\big(\\rho_{i,t}\\hat A_i,\\;\\mathrm{clip}(\\rho_{i,t},1-\\epsilon,1+\\epsilon)\\hat A_i\\big)}_{\\text{stay near }\\pi_{\\text{old}}}-\\underbrace{\\beta\\,\\mathrm{KL}\\big(\\pi_\\theta\\|\\pi_{\\text{ref}}\\big)}_{\\text{stay near }\\pi_{\\text{ref}}}\\Big\\}\\Big]"}</Tex>
+        <Tex block>{"\\begin{aligned}J=\\mathbb{E}\\Big[&\\frac1G\\sum_{i=1}^{G}\\frac{1}{|o_i|}\\sum_{t=1}^{|o_i|}\\\\&\\Big\\{\\underbrace{\\min\\big(\\rho_{i,t}\\hat A_i,\\;\\mathrm{clip}(\\rho_{i,t},1-\\epsilon,1+\\epsilon)\\hat A_i\\big)}_{\\text{stay near }\\pi_{\\text{old}}}\\\\&\\quad-\\underbrace{\\beta\\,\\mathrm{KL}\\big(\\pi_\\theta\\|\\pi_{\\text{ref}}\\big)}_{\\text{stay near }\\pi_{\\text{ref}}}\\Big\\}\\Big]\\end{aligned}"}</Tex>
         <Small t="$G$ answers per prompt, $|o_i|$ tokens in answer $i$. Every token of an answer usually shares the same advantage $\hat A_i$." />
       </Card>
       <Card title={{ en: "PPO next to GRPO" }}>

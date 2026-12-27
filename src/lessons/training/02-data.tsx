@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { Card, Rich, Tex } from "../../components/ui";
+import { Card, Rich, Tex, useNarrow } from "../../components/ui";
 import { bestFit, concatChunk, packStats, resample, type Seg } from "../../lib/train";
-import { P, Pill, Range, Small } from "../llms/kit";
+import { P, Range, Small } from "../llms/kit";
 
 /* ---------- data mixture ---------- */
 const SOURCES = [
@@ -12,18 +12,12 @@ const SOURCES = [
   { name: "other languages", what: "curated text for languages and niches that are rare on the open web", color: "var(--axis)" },
 ];
 function Mixture() {
-  const [i, setI] = useState(0);
   return (
     <Card title={{ en: "What goes into the pretraining corpus" }}>
-      <P t="Modern models are pretrained on **trillions** of tokens, sometimes tens of trillions: GLM-5, an open-weight model, reports about 30 trillion. Much work goes into *which* tokens. A common method is to train several small models on different mixtures and scale up the best one. When good data runs short, repeating it helps too, up to about four passes." />
-      <div className="row" style={{ gap: 6 }}>
-        {SOURCES.map((s, k) => (
-          <button key={s.name} className={"pill" + (i === k ? " rv-active" : "")} onClick={() => setI(k)}>
-            <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 2, background: s.color, marginInlineEnd: 6 }} />{s.name}
-          </button>
-        ))}
-      </div>
-      <p style={{ marginBottom: 0 }}><b>{SOURCES[i].name}:</b> {SOURCES[i].what}.</p>
+      <P t="Modern models are pretrained on **trillions** of tokens, sometimes tens of trillions: GLM-5, an open-weight model, reports about 28 trillion. Much work goes into *which* tokens. A common method is to train several small models on different mixtures and scale up the best one. When good data runs short, repeating it helps too, up to about four passes." />
+      <ul style={{ margin: 0, paddingInlineStart: 20 }}>
+        {SOURCES.map((s) => <li key={s.name}><b>{s.name}:</b> {s.what}.</li>)}
+      </ul>
     </Card>
   );
 }
@@ -33,6 +27,7 @@ const NAMES = ["the", "bear", "reads", "poetry", "softly", "beneath", "a", "quin
 const RAW = [30, 22, 14, 10, 8, 6, 4, 3, 2, 1];
 const P0 = RAW.map((x) => x / RAW.reduce((a, b) => a + b, 0));
 function Collapse() {
+  const narrow = useNarrow();
   const [g, setG] = useState(0);
   const [n, setN] = useState(60);
   const hist = useMemo(() => resample(P0, n, 25, 7), [n]);
@@ -48,7 +43,7 @@ function Collapse() {
           </div>
         ))}
       </div>
-      <div dir="ltr" style={{ display: "flex", gap: 4 }}>{NAMES.map((w, i) => <span key={i} className="small" style={{ flex: 1, textAlign: "center", fontSize: ".68rem", textDecoration: p[i] === 0 ? "line-through" : undefined, opacity: p[i] === 0 ? 0.45 : 1 }}>{w}</span>)}</div>
+      <div dir="ltr" style={{ display: "flex", gap: 4, marginTop: 3 }}>{NAMES.map((w, i) => <span key={i} className="small" style={{ flex: 1, minWidth: 0, textAlign: "center", fontSize: ".68rem", ...(narrow ? { writingMode: "vertical-rl", transform: "rotate(180deg)", textAlign: "end" } : {}), textDecoration: p[i] === 0 ? "line-through" : undefined, opacity: p[i] === 0 ? 0.45 : 1 }}>{w}</span>)}</div>
       <div className="row">
         <Range label="generation" value={g} min={0} max={25} onChange={setG} />
         <Range label="samples per generation" value={n} min={20} max={500} step={20} onChange={setN} />
@@ -60,27 +55,24 @@ function Collapse() {
 
 /* ---------- mid-training and long context ---------- */
 function LongContext() {
-  const [len, setLen] = useState(128);
-  const [interp, setInterp] = useState(false);
-  const train = 4, theta = 1;
-  const factor = interp ? train / len : 1;
-  const maxAngle = len * theta * factor;
-  const W = 520;
-  const X = (a: number) => 10 + (Math.log10(Math.max(a, 1)) / Math.log10(200)) * (W - 20);
+  const W = 330;
+  const X = (a: number) => (Math.log10(a) / Math.log10(200)) * (W - 30);
+  const rows: [string, number, string][] = [
+    ["angles seen while pretraining (4K tokens)", 4, "var(--accent2)"],
+    ["angles needed to read 128K tokens", 128, "var(--accent)"],
+    ["the same 128K tokens, frequencies interpolated", 4, "var(--accent3)"],
+  ];
   return (
-    <Card title={{ en: "Try it: why long inputs need extra training" }} note={{ en: "One rotation frequency, θ = 1 per thousand tokens (illustrative). Methods such as YaRN treat the different frequencies differently; this shows only the basic idea of interpolation." }}>
-      <P t="**Mid-training** continues next-token prediction on better, more task-focused data. One of its jobs is **long context**. Pretraining uses short sequences (a few thousand tokens) to be efficient, so the model has only ever seen the rotations that short sequences produce. Ask it to read 128K tokens and it meets position differences whose angles it never saw." />
+    <Card title={{ en: "Why long inputs need extra training" }} note={{ en: "One rotation frequency, θ = 1 per thousand tokens (illustrative); bar length is the largest angle, on a log scale. Methods such as YaRN treat the different frequencies differently; this shows only the basic idea of interpolation." }}>
+      <P t="**Mid-training** continues next-token prediction on better, more task-focused data. One of its jobs is **long context**. Pretraining uses short sequences (a few thousand tokens) to be efficient, so the model has only ever seen the rotations that short sequences produce. Ask it to read 128K tokens and the slowly turning pairs of dimensions, which tell far positions apart, reach angles it never saw." />
       <Tex block>{"\\text{angle between positions } m \\text{ and } n=\\theta\\,(n-m)"}</Tex>
-      <svg viewBox={`0 0 ${W} 84`} width="100%" style={{ direction: "ltr" }}>
-        <rect x={X(1)} y={22} width={X(train) - X(1)} height={20} fill="var(--accent2)" opacity={0.5} />
-        <rect x={X(1)} y={46} width={Math.max(2, X(maxAngle) - X(1))} height={20} fill={maxAngle > train ? "var(--accent)" : "var(--accent3)"} />
-        <text x={X(train) + 6} y={37} fontSize="12" fill="var(--muted)">angles seen while pretraining (4K)</text>
-        <text x={X(maxAngle) > W / 2 ? X(maxAngle) - 6 : X(maxAngle) + 6} y={61} textAnchor={X(maxAngle) > W / 2 ? "end" : "start"} fontSize="12" fill="var(--ink)">angles needed at {len}K</text>
-        <text x={10} y={80} fontSize="12" fill="var(--muted)">largest angle (log scale) →</text>
-      </svg>
-      <div className="row">
-        <Range label="input length (thousand tokens)" value={len} min={4} max={200} step={4} onChange={setLen} show={`${len}K`} />
-        <Pill on={interp} onClick={() => setInterp(!interp)}>interpolate the frequencies</Pill>
+      <div dir="ltr">
+        {rows.map(([label, angle, color]) => (
+          <div key={label} style={{ margin: "8px 0" }}>
+            <div className="small muted">{label}</div>
+            <div style={{ height: 14, width: `${(X(angle) / X(200)) * 100}%`, background: color, borderRadius: 4 }} />
+          </div>
+        ))}
       </div>
       <Small t="Interpolation slows the rotations so that long distances fall back into the familiar range. The model is then trained a while on long sequences with these frequencies (moving from short to long, a form of curriculum learning), and the same frequencies are used afterwards. It is still hard: attention cost grows with the square of the length, and good data where a late token truly depends on an early one is rare." />
     </Card>
@@ -92,9 +84,10 @@ const DOCS = [11, 7, 14, 5, 9, 3, 12, 6, 4, 8];
 const COLORS = ["#d9822b", "#3d7ea6", "#6a994e", "#a4508b", "#c8553d", "#7a6ff0", "#2a9d8f", "#b08900", "#8d6a5a", "#5f7d8c"];
 const CTX = 20;
 function Rows({ rows }: { rows: Seg[][] }) {
-  const W = 520, H = 26, u = (W - 20) / CTX;
+  const narrow = useNarrow();
+  const W = narrow ? 330 : 520, H = 26, u = (W - 20) / CTX;
   return (
-    <svg viewBox={`0 0 ${W} ${rows.length * H + 4}`} width="100%" style={{ direction: "ltr" }}>
+    <svg role="img" aria-label="Documents placed into training sequences of equal length" viewBox={`0 0 ${W} ${rows.length * H + 4}`} width="100%" style={{ direction: "ltr" }}>
       {rows.map((r, i) => {
         let x = 0;
         return (
@@ -117,18 +110,23 @@ function Rows({ rows }: { rows: Seg[][] }) {
   );
 }
 function Packing() {
-  const [best, setBest] = useState(false);
-  const rows = best ? bestFit(DOCS, CTX) : concatChunk(DOCS, CTX);
-  const s = packStats(rows, CTX);
+  const ways = [
+    { name: "concatenate and chunk", rows: concatChunk(DOCS, CTX) },
+    { name: "best-fit packing", rows: bestFit(DOCS, CTX) },
+  ];
   return (
-    <Card title={{ en: "Try it: fitting documents into training sequences" }} note={{ en: "Ten documents, context length 20 tokens (real models use thousands). The packing is computed, not drawn by hand." }}>
+    <Card title={{ en: "Fitting documents into training sequences" }} note={{ en: "Ten documents, context length 20 tokens (real models use thousands). The packing is computed, not drawn by hand." }}>
       <P t="Documents have all sizes; the training sequences have one. Pretraining simply **concatenates and chunks**: glue documents end to end, separated by end-of-sequence tokens, and cut every $N$ tokens. For long-context training a cut would break exactly the long-range links we want to teach, so documents are **packed** whole (best fit) and the leftover space is padded." />
-      <div className="row" style={{ gap: 6, marginBottom: 8 }}>
-        <Pill on={!best} onClick={() => setBest(false)}>concatenate and chunk</Pill>
-        <Pill on={best} onClick={() => setBest(true)}>best-fit packing</Pill>
-      </div>
-      <Rows rows={rows} />
-      <p className="small" style={{ marginBottom: 0 }}><Rich text={`${rows.length} sequences, **${s.cut}** documents cut apart, **${s.padding}** wasted token slots (padding).`} /></p>
+      {ways.map(({ name, rows }) => {
+        const s = packStats(rows, CTX);
+        return (
+          <div key={name} style={{ marginTop: 12 }}>
+            <b className="small">{name}</b>
+            <Rows rows={rows} />
+            <p className="small" style={{ margin: 0 }}><Rich text={`${rows.length} sequences, **${s.cut}** documents cut apart, **${s.padding}** wasted token slots (padding).`} /></p>
+          </div>
+        );
+      })}
     </Card>
   );
 }

@@ -99,7 +99,7 @@ function Determinism() {
   const pair = (xs: number[]): number => (xs.length === 1 ? xs[0] : pair([...Array.from({ length: Math.floor(xs.length / 2) }, (_, i) => xs[2 * i] + xs[2 * i + 1]), ...(xs.length % 2 ? [xs[xs.length - 1]] : [])]));
   const tree = pair(data);
   return (
-    <Card title={{ en: "Try it: why temperature 0 is still not always the same" }} note={{ en: "5000 numbers of very different sizes (seeded random). Same numbers, same sum, three orders of addition." }}>
+    <Card title={{ en: "Why temperature 0 is still not always the same" }} note={{ en: "5000 numbers of very different sizes (seeded random). Same numbers, same sum, three orders of addition." }}>
       <P t="With temperature near 0 the model should be fully deterministic: the weights are fixed and every operation is fixed. In practice, answers can still differ between runs. The reason is not the model but the arithmetic. Computers store numbers with limited precision, so addition is **not associative**: $(a+b)+c$ and $a+(b+c)$ can differ. A serving system batches your request with others, which can change the order in which numbers are added inside the matrix operations, and the tiny differences can occasionally tip an argmax." />
       <div dir="ltr" className="small" style={{ fontFamily: "ui-monospace, monospace", lineHeight: 1.8 }}>
         <div>(1e16 + 1) - 1e16 = <b>{(1e16 + 1) - 1e16}</b></div>
@@ -129,7 +129,7 @@ function Guided() {
   const allValid = ALLOWED.reduce((a, al, i) => a * raw[i].reduce((t, x, j) => t + (al.includes(VOC[j]) ? x : 0), 1 - 1), 1);
   return (
     <Card title={{ en: "Try it: forcing valid JSON" }} note={{ en: "Token probabilities at each step are made up (illustrative), leaning towards the right tokens as a good model would. The masking is exact." }}>
-      <P t="Sometimes the output must follow a format, for example JSON that a program will parse. Asking nicely works most of the time but not always, and one wrong token breaks the parse. **Guided decoding** makes it certain: at each step, a grammar says which tokens are allowed next, the others get probability 0, and the rest are renormalised." />
+      <P t="Sometimes the output must follow a format, for example JSON that a program will parse. Asking nicely works most of the time but not always, and one wrong token breaks the parse. **Guided decoding** enforces the format: at each step, a grammar says which tokens are allowed next, the others get probability 0, and the rest are renormalised. Only an output cut off by a length limit can still be incomplete." />
       <Range label="step" value={s} min={0} max={ALLOWED.length - 1} onChange={setS} />
       <div className="chips" dir="ltr" style={{ margin: "8px 0" }}>
         {prefix.map((t, i) => <span key={i} className="chip new">{t}</span>)}<span className="chip" style={{ borderStyle: "dashed" }}>?</span>
@@ -144,7 +144,7 @@ function Guided() {
           </tbody>
         </table>
       </div>
-      <p style={{ marginTop: 8, marginBottom: 0 }}><Rich text={`Chance that this step alone breaks the format without guiding: **${((1 - validMass) * 100).toFixed(0)}%**. Over all ${ALLOWED.length} steps, the chance the whole output is valid is only **${(allValid * 100).toFixed(0)}%**; with guiding it is **100%**.`} /></p>
+      <p style={{ marginTop: 8, marginBottom: 0 }}><Rich text={`Chance that this step alone breaks the format without guiding: **${((1 - validMass) * 100).toFixed(0)}%**. Over all ${ALLOWED.length} steps, the chance the whole output is valid is only **${(allValid * 100).toFixed(0)}%**; with guiding it is **100%**. Valid means the format is right; the values inside can still be wrong.`} /></p>
     </Card>
   );
 }
@@ -153,7 +153,7 @@ export function Decoding06() {
   return (
     <>
       <Card>
-        <P t="A decoder-only model writes **autoregressively**: it starts from `[BOS]`, computes a probability for every token of the vocabulary, picks one, appends it to the input, and repeats until it produces `[EOS]`. The decoder layers and the final linear and softmax layers are the same as before; the new question is only *how to pick the next token from the distribution*." last />
+        <P t="A decoder-only model writes **autoregressively**: it starts from the prompt (or only a `[BOS]` start token), computes a probability for every token of the vocabulary, picks one, appends it to the input, and repeats until it produces `[EOS]`. The decoder layers and the final linear and softmax layers are the same as before; the new question is only *how to pick the next token from the distribution*." last />
       </Card>
       <GreedyBeam />
       <Sampling />

@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Card, l, Rich, Tex, Walkthrough } from "../../components/ui";
+import { Card, Rich, Tex } from "../../components/ui";
 import { advantages } from "../../lib/train";
 import { tokenWeights, type LengthRule } from "../../lib/rl";
 import { P, Pill, Range, Small } from "../llms/kit";
-import { Bar, Chip, Flow, Stack, Table } from "./parts";
+import { Bar, Chip, Table } from "./parts";
 
 const RULES: { id: LengthRule; name: string; tex: string }[] = [
   { id: "grpo", name: "GRPO", tex: "\\frac1G\\sum_{i=1}^{G}\\frac{1}{|o_i|}\\sum_{t=1}^{|o_i|}" },
@@ -40,19 +40,17 @@ const TABLE = [
   ["Teddy climbs out of the box", "Teddy stays in the room", "Room"],
 ];
 const GOOD = [[true, true, true], [false, false, true], [true, false, false], [false, false, false]];
-function CreditGrid({ i }: { i: number }) {
+function CreditGrid({ truth }: { truth: boolean }) {
   return (
-    <Stack>
-      <div className="small" style={{ width: "100%" }}>
+    <div className="small">
       <Table head={["#", "step 1", "step 2", "answer"]} rows={TABLE.map((row, k) => [
         `O${k + 1}`,
         ...row.map((s, j) => {
-          const good = i === 2 ? GOOD[k][j] : GOOD[k][2];
-          return <Chip key={j} tone={i === 0 ? undefined : good ? "a" : "b"}>{s}{i === 0 ? "" : good ? " ✓" : " ✗"}</Chip>;
+          const good = truth ? GOOD[k][j] : GOOD[k][2];
+          return <Chip key={j} tone={good ? "a" : "b"}>{s}{good ? " ✓" : " ✗"}</Chip>;
         }),
       ])} />
-      </div>
-    </Stack>
+    </div>
   );
 }
 
@@ -65,24 +63,19 @@ export function BlindSpots07() {
           ["bias by difficulty", "the spread of rewards differs from prompt to prompt, and we divide by it", "drop the division by std"],
           ["little diversity", "a rare token (say probability 0.001) may only grow by a small factor per batch", "use a wider upper bound"],
         ]} />
-        <Tex block>{"\\mathrm{clip}(\\rho,\\,1-\\epsilon,\\,1+\\epsilon)\\;\\;\\longrightarrow\\;\\;\\mathrm{clip}(\\rho,\\,1-\\epsilon_{\\text{low}},\\,1+\\epsilon_{\\text{high}})"}</Tex>
+        <Tex block>{"\\begin{gathered}\\mathrm{clip}(\\rho,\\,1-\\epsilon,\\,1+\\epsilon)\\\\\\downarrow\\\\\\mathrm{clip}(\\rho,\\,1-\\epsilon_{\\text{low}},\\,1+\\epsilon_{\\text{high}})\\end{gathered}"}</Tex>
       </Card>
       <Card title={{ en: "The bigger blind spot: credit" }}>
-        <P t="GRPO needs no value model, but it gave up token-level credit. Four answers to the Teddy question:" last />
+        <P t="GRPO needs no value model, but it gave up token-level credit. Four answers to the Teddy question, each with two reasoning steps:" />
+        <b className="small">what a checker tells the model</b>
+        <CreditGrid truth={false} />
+        <P t="Only the final answer counts. **Every token** of an output gets the same advantage, including wrong steps in O2 and good steps in O3." />
+        <b className="small">what is really right and wrong</b>
+        <CreditGrid truth />
+        <P t="The signal is **noisy** locally, and good steps are only learned **slowly**, on average over many groups." last />
       </Card>
-      <Walkthrough
-        steps={[
-          { text: l("Four sampled answers, each with two reasoning steps.") },
-          { text: l("With a checker, only the final answer counts. **Every token** of an output gets the same advantage, including wrong steps in O2 and good steps in O3.") },
-          { text: l("This is what is really right and wrong. The signal is **noisy** locally, and good steps are only learned **slowly**, on average over many groups.") },
-        ]}
-        render={(i) => <CreditGrid i={i} />}
-      />
       <Card title={{ en: "Label every step instead?" }}>
-        <Flow>
-          <Chip>step-level labels needed</Chip><Chip>a step can be half wrong</Chip><Chip>another model to train</Chip>
-        </Flow>
-        <Small t="Judging each step (**process supervision**) is expensive, and it brings back the extra model we wanted to get rid of. The next lesson takes another road." />
+        <P t="Judging each step (**process supervision**) is expensive: it needs step-level labels, a step can be half wrong, and it brings back the extra model we wanted to get rid of. The next lesson takes another road." last />
       </Card>
     </>
   );

@@ -65,7 +65,7 @@ export function KvCache06() {
         render={(i) => <Cache i={i} />}
       />
       <Card title={{ en: "Caching you can see on a price list" }}>
-        <p style={{ marginBottom: 0 }}><Rich text="Providers can also keep the cache of text they have already processed, such as earlier turns of a chat or a system prompt. Such **cached input** costs about a tenth of new input." /></p>
+        <p style={{ marginBottom: 0 }}><Rich text="Providers can also keep the cache of text they have already processed, such as earlier turns of a chat or a system prompt. Such **cached input** often costs a tenth of the price of new input, or less." /></p>
       </Card>
       <Paged />
     </>

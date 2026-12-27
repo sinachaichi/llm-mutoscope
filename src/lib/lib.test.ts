@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { attention, cosine, layerNorm, positionalEncoding, softmax } from "./math";
-import { encodeWord, learn } from "./bpe";
+import { encodeWord, learn, vocabSize } from "./bpe";
 
 describe("math", () => {
   it("softmax sums to 1 and is shift invariant", () => {
@@ -40,6 +40,12 @@ describe("math", () => {
 });
 
 describe("bpe", () => {
+  it("vocabulary grows by one token per merge", () => {
+    const base = vocabSize("low lower", 0);
+    expect(base).toBe(6); // l o w e r and the end-of-word marker
+    expect(vocabSize("low lower", 3)).toBe(base + 3);
+  });
+
   it("classic low/lower/newest/widest example", () => {
     const text = "low ".repeat(5) + "lower ".repeat(2) + "newest ".repeat(6) + "widest ".repeat(3);
     const { merges } = learn(text, 10);

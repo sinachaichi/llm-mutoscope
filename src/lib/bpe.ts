@@ -73,6 +73,13 @@ export function learn(text: string, maxMerges: number) {
   return { states, merges };
 }
 
+/** Vocabulary after k merges: every base symbol plus one new token per merge. */
+export function vocabSize(text: string, k: number): number {
+  const base = new Set<string>();
+  for (const word of buildCorpus(text).keys()) word.split(" ").forEach((x) => base.add(x));
+  return base.size + k;
+}
+
 /** Apply learned merges in order to tokenize a new word. */
 export function encodeWord(word: string, merges: Merge[]): string[] {
   let s = [...word.toLowerCase(), "_"];

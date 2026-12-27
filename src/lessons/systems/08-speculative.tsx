@@ -38,10 +38,11 @@ function Exact() {
           <div style={{ position: "relative", height: 14, background: "var(--bg)" }}>
             {bar(r.accepted[i], "var(--accent)")}
             {bar(r.rejected[i], "var(--accent2)", r.accepted[i])}
+            <div style={{ position: "absolute", top: -3, bottom: -3, left: `calc(${TARGET[i] * 100}% - 1px)`, width: 2, background: "var(--ink)" }} />
           </div>
         </div>
       ))}
-      <div className="row small" dir="ltr"><Chip tone="c">draft (thin bar)</Chip><Chip tone="a">from accepted drafts</Chip><Chip tone="b">from resampling</Chip></div>
+      <div className="row small" dir="ltr"><Chip tone="c">draft (thin bar)</Chip><Chip tone="a">from accepted drafts</Chip><Chip tone="b">from resampling</Chip><Chip>black mark: target</Chip></div>
       <Range label="how well the draft imitates the target" value={a} min={0} max={1} step={0.05} onChange={setA} show={a.toFixed(2)} />
       <p style={{ marginBottom: 0 }}><Rich text={`Accepted **${(r.acceptRate * 100).toFixed(0)}%** of the time. The result always equals the target.`} /></p>
     </Card>
@@ -66,7 +67,7 @@ export function Speculative08() {
       <Exact />
       <Card title={{ en: "Why it equals the target" }}>
         <P t="Add the two ways a token $x$ can come out: drafted and accepted, or produced after a rejection:" />
-        <Tex block>{"P(x)=\\underbrace{\\min\\big(D(x),T(x)\\big)}_{\\text{accepted}}+\\underbrace{\\max\\big(0,\\,T(x)-D(x)\\big)}_{\\text{after a rejection}}=T(x)"}</Tex>
+        <Tex block>{"\\begin{aligned}P(x)&=\\underbrace{\\min\\big(D(x),T(x)\\big)}_{\\text{accepted}}\\\\&\\quad+\\underbrace{\\max\\big(0,\\,T(x)-D(x)\\big)}_{\\text{after a rejection}}\\\\&=T(x)\\end{aligned}"}</Tex>
         <Small t="The second term is exact because the chance of rejecting, $1-\sum_x\min(D,T)$, equals $\sum_x\max(0,T-D)$, which cancels the normalisation." />
       </Card>
       <Card title={{ en: "A draft model that agrees more" }}>

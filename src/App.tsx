@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Component, Suspense, useEffect, useState, type ReactNode } from "react";
 import { go, useRoute } from "./router";
 import { ui, useI18n } from "./i18n";
 import { findLesson, sessions } from "./lessons";
@@ -11,6 +11,10 @@ const read = (): Record<string, boolean> => {
   try { return JSON.parse(localStorage.getItem("done") || "{}"); } catch { return {}; }
 };
 
+const reviewMode = () => {
+  try { return localStorage.getItem("review-mode") === "1"; } catch { return false; }
+};
+
 function Logo() {
   return (
     <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
@@ -19,6 +23,18 @@ function Logo() {
       <polygon points="24,8 13,14 13,25 24,19" fill="var(--accent)" style={{ filter: "brightness(.62)" }} />
     </svg>
   );
+}
+
+// a lesson file can fail to load: no network, or the site was updated while this tab was open
+class LoadGuard extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <p role="alert">This lesson did not load. <button className="btn" onClick={() => location.reload()}>Reload the page</button></p>;
+  }
 }
 
 export function App() {
@@ -30,12 +46,21 @@ export function App() {
   });
   const [done, setDone] = useState(read);
   const [menu, setMenu] = useState(false);
-  useEffect(() => setMenu(false), [route.join("/")]);
+  useEffect(() => {
+    setMenu(false);
+    scrollTo({ top: 0, behavior: "instant" }); // every page starts at its top, however it was reached
+  }, [route.join("/")]);
   // Draw every visual at its natural size so text has one size across the site.
   useEffect(() => {
     const fit = () => document.querySelectorAll<SVGSVGElement>("article svg[viewBox]:not(.katex svg)").forEach((s) => {
       const vb = s.viewBox.baseVal;
-      if (vb && vb.width > 0 && s.dataset.fit !== String(vb.width)) { s.style.width = vb.width + "px"; s.dataset.fit = String(vb.width); }
+      if (vb && vb.width > 0 && s.dataset.fit !== String(vb.width)) {
+        s.style.width = vb.width + "px";
+        // on phones a wide figure stops shrinking here and scrolls instead, so its labels stay readable
+        if (vb.width >= 400) s.style.setProperty("--svg-min", Math.round(vb.width * 0.8) + "px");
+        else s.style.removeProperty("--svg-min");
+        s.dataset.fit = String(vb.width);
+      }
     });
     fit();
     const mo = new MutationObserver(fit);
@@ -48,6 +73,10 @@ export function App() {
   }, [dark]);
 
   const found = route.length === 2 ? findLesson(route[0], route[1]) : null;
+  const page = route[0] === "about" ? "About" : found ? t(found.lesson.title) : "";
+  useEffect(() => {
+    document.title = page ? `${page} · ${t(ui.appName)}` : t(ui.appName);
+  }, [page]);
   useEffect(() => {
     if (!found) return;
     const key = `${found.session.id}/${found.lesson.slug}`;
@@ -65,9 +94,9 @@ export function App() {
     <div className="layout">
       {menu && <div className="scrim" onClick={() => setMenu(false)} />}
       <aside className={"side" + (menu ? " open" : "")}>
-        <div className="brand" onClick={() => go("")}>
+        <a className="brand" href="#/">
           <Logo /> {t(ui.appName)}
-        </div>
+        </a>
         <a href="#/about" className={"lesson-link" + (route[0] === "about" ? " on" : "")} style={{ marginBottom: 14 }}>About and contact</a>
         {sessions.map((s) => (
           <div key={s.id} className={"sess" + (s.lessons.length ? "" : " locked")}>
@@ -88,7 +117,7 @@ export function App() {
       <main className="main">
         <div className="topbar">
           <button className="pill menu-btn" aria-label="menu" onClick={() => setMenu(true)}>☰</button>
-          {found && (new URLSearchParams(location.search).has("review") || localStorage.getItem("review-mode") === "1") && <Review lesson={`${found.session.id}/${found.lesson.slug}`} />}
+          {found && (new URLSearchParams(location.search).has("review") || reviewMode()) && <Review lesson={`${found.session.id}/${found.lesson.slug}`} />}
           <button className="pill" onClick={() => setDark(!dark)}>{dark ? t(ui.light) : t(ui.dark)}</button>
           <a className={"pill about-btn" + (route[0] === "about" ? " rv-active" : "")} href="#/about">About</a>
           <a className="pill icon-btn" href={PROFILE} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
@@ -106,7 +135,11 @@ export function App() {
             <div className="muted small">{t(ui.session)} {found.session.num} · {t(found.session.title)} · {found.index + 1}/{found.session.lessons.length}</div>
             <h1><Bidi text={t(found.lesson.title)} /></h1>
             <p className="lead"><Bidi text={t(found.lesson.summary)} /></p>
-            <found.lesson.Body />
+            <LoadGuard>
+              <Suspense fallback={<p className="muted" role="status">Loading…</p>}>
+                <found.lesson.Body />
+              </Suspense>
+            </LoadGuard>
             <div className="lesson-nav">
               {prev ? <a className="btn" href={`#/${found.session.id}/${prev.slug}`} onClick={() => scrollTo({ top: 0 })}>{t(ui.prevLesson)}: {t(prev.title)}</a> : <span />}
               {next ? <a className="btn primary" href={`#/${found.session.id}/${next.slug}`} onClick={() => scrollTo({ top: 0 })}>{t(ui.nextLesson)}: {t(next.title)}</a> : <span />}
@@ -130,12 +163,12 @@ function Home() {
       <button className="btn primary" onClick={() => go("transformers/1")}>{t(ui.start)}</button>
       <div className="hero-grid">
         {sessions.map((s) => (
-          <div key={s.id} className={"hero-card" + (s.lessons.length ? "" : " locked")} onClick={() => s.lessons.length && go(`${s.id}/1`)}>
+          <a key={s.id} className={"hero-card" + (s.lessons.length ? "" : " locked")} href={s.lessons.length ? `#/${s.id}/1` : undefined}>
             <div className="k">{t(ui.session)} {s.num} · {s.date}</div>
             <h3 style={{ margin: "4px 0" }}><Bidi text={t(s.title)} /></h3>
             <div className="muted small">{t(s.topics)}</div>
             <div className="small" style={{ marginTop: 6 }}>{s.lessons.length ? `${s.lessons.length} lessons` : t(ui.soon)}</div>
-          </div>
+          </a>
         ))}
       </div>
     </div>

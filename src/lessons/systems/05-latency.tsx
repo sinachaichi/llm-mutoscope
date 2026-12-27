@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Card, l, Rich, Tex, Walkthrough } from "../../components/ui";
+import { Card, Rich, Tex, useNarrow } from "../../components/ui";
 import { latency, roofline } from "../../lib/systems";
 import { P, Range, Small } from "../llms/kit";
-import { Chip, Flow, Stack } from "../rl/parts";
+import { Chip, Flow } from "../rl/parts";
 
 function Latency() {
   const [prompt, setPrompt] = useState(2000);
@@ -16,7 +16,7 @@ function Latency() {
   ];
   return (
     <Card title={{ en: "Try it: where does the waiting go?" }} note={{ en: "Illustrative speeds: 0.2 s in the queue, 0.2 ms per prompt token, 20 ms per output token." }}>
-      <Tex block>{"T_{\\text{request}}=T_{\\text{queue}}+T_{\\text{prefill}}+(O-1)\\,T_{\\text{per output token}}"}</Tex>
+      <Tex block>{"\\begin{aligned}T_{\\text{request}}&=T_{\\text{queue}}+T_{\\text{prefill}}\\\\&\\quad+(O-1)\\,T_{\\text{per output token}}\\end{aligned}"}</Tex>
       <div dir="ltr" style={{ display: "flex", height: 34, borderRadius: 8, overflow: "hidden", border: "1px solid var(--line)" }}>
         {parts.map((p) => <div key={p.name} style={{ width: `${(p.v / r.ttlt) * 100}%`, background: p.c }} />)}
       </div>
@@ -33,20 +33,23 @@ function Latency() {
   );
 }
 
-const PEAK = 1979, BW = 4.8;
+// H200 SXM: the datasheet's 1,979 TFLOPS (16-bit) is "with sparsity"; dense peak is half of it
+const PEAK = 990, BW = 4.8;
 function Roof() {
   const [e, setE] = useState(1);
   const I = Math.pow(10, e);
   const v = roofline(I, PEAK, BW);
   const ridge = PEAK / BW;
-  const X = (x: number) => 50 + (Math.log10(x) / 4) * 450;
+  const narrow = useNarrow();
+  const W = narrow ? 330 : 520;
+  const X = (x: number) => 50 + (Math.log10(x) / 4) * (W - 70);
   const Y = (y: number) => 200 - (Math.log10(y) / 3.5) * 175;
   return (
-    <Card title={{ en: "Try it: the roofline" }} note={{ en: "Peak compute 1,979 TFLOPS (16-bit) and bandwidth 4.8 TB/s, from the H200 datasheet. Both axes are logarithmic." }}>
+    <Card title={{ en: "Try it: the roofline" }} note={{ en: "Peak compute about 990 TFLOPS (16-bit, dense: half of the 1,979 that the H200 datasheet lists with sparsity) and bandwidth 4.8 TB/s. Both axes are logarithmic." }}>
       <P t="**Arithmetic intensity** $I$ is the work done per byte moved. The speed you get is limited by the memory or by the compute, whichever is lower:" />
       <Tex block>{"\\text{speed}=\\min\\big(\\text{peak compute},\\;I\\times\\text{bandwidth}\\big)"}</Tex>
-      <svg viewBox="0 0 520 250" width="100%" style={{ direction: "ltr" }}>
-        <line x1={50} x2={500} y1={200} y2={200} stroke="var(--axis)" />
+      <svg role="img" aria-label="Roofline: speed rises with work per byte moved until it reaches the peak compute" viewBox={`0 0 ${W} 250`} width="100%" style={{ direction: "ltr" }}>
+        <line x1={50} x2={W - 20} y1={200} y2={200} stroke="var(--axis)" />
         <line x1={50} x2={50} y1={15} y2={200} stroke="var(--axis)" />
         {[1, 10, 100, 1000, 10000].map((t) => <text key={t} x={X(t)} y={218} textAnchor="middle" fontSize="12" fill="var(--muted)">{t.toLocaleString("en-US")}</text>)}
         {[1, 10, 100, 1000].map((t) => <text key={t} x={44} y={Y(t) + 4} textAnchor="end" fontSize="12" fill="var(--muted)">{t}</text>)}
@@ -54,7 +57,7 @@ function Roof() {
         <polyline fill="none" stroke="var(--accent)" strokeWidth={3} points={`${X(1)},${Y(BW)} ${X(ridge)},${Y(PEAK)} ${X(10000)},${Y(PEAK)}`} />
         <circle cx={X(ridge)} cy={Y(PEAK)} r={4} fill="var(--accent)" />
         <circle cx={X(I)} cy={Y(v)} r={8} fill="var(--accent2)" />
-        <text x={270} y={240} textAnchor="middle" fontSize="12" fill="var(--muted)">work per byte moved (FLOPs/byte)</text>
+        <text x={W / 2} y={240} textAnchor="middle" fontSize="12" fill="var(--muted)">work per byte moved (FLOPs/byte)</text>
         <text x={56} y={14} fontSize="12" fill="var(--muted)">TFLOPS</text>
         <text x={X(ridge) - 10} y={180} textAnchor="end" fontSize="13" fill="var(--ink)">memory bound</text>
         <text x={X(ridge) + 10} y={180} fontSize="13" fill="var(--ink)">compute bound</text>
@@ -65,15 +68,19 @@ function Roof() {
   );
 }
 
-function Phases({ i }: { i: number }) {
+function Phases() {
+  const phase = (name: string, words: string[], tone: "a" | "c", bound: string) => (
+    <div style={{ flex: "1 1 240px", textAlign: "center" }}>
+      <div className="small"><b>{name}</b></div>
+      <Flow>{words.map((w) => <Chip key={w} tone={tone}>{w}</Chip>)}</Flow>
+      <div className="small muted">{bound}</div>
+    </div>
+  );
   return (
-    <Stack>
-      <div className="small"><b>prefill</b>: the whole prompt at once</div>
-      <Flow>{["A", "cute", "teddy", "bear", "is"].map((w) => <Chip key={w} tone={i === 0 ? "c" : undefined}>{w}</Chip>)}</Flow>
-      <div className="small"><b>decoding</b>: one new token per pass</div>
-      <Flow>{["reading", "a", "book"].map((w, k) => <Chip key={w} tone={i === 1 && k === 0 ? "a" : undefined} dim={i < 1}>{w}</Chip>)}</Flow>
-      <Chip tone={i === 0 ? "c" : "a"}>{i === 0 ? "lots of work per byte: compute bound" : "load all the weights for one token: memory bound"}</Chip>
-    </Stack>
+    <div className="row" style={{ alignItems: "flex-start", margin: "8px 0" }}>
+      {phase("prefill: the whole prompt at once", ["A", "cute", "teddy", "bear", "is"], "c", "lots of work per byte: compute bound")}
+      {phase("decoding: one new token per pass", ["reading"], "a", "all the weights are read for one token: memory bound")}
+    </div>
   );
 }
 
@@ -81,18 +88,20 @@ export function Latency05() {
   return (
     <>
       <Card title={{ en: "Three numbers to watch" }}>
-        <Flow><Chip tone="c">TTFT: time to first token</Chip><Chip tone="a">TPOT: time per output token</Chip><Chip>TTLT: time to last token</Chip></Flow>
-        <Small t="Now we move from training to **serving**. TTFT and TPOT show how healthy a system is. TTLT also depends on how long the model chooses to answer." />
+        <P t="Now we move from training to **serving**." />
+        <ul style={{ marginTop: 0 }}>
+          <li><b>TTFT</b>: time to first token</li>
+          <li><b>TPOT</b>: time per output token</li>
+          <li><b>TTLT</b>: time to last token</li>
+        </ul>
+        <Small t="TTFT and TPOT show how healthy a system is. TTLT also depends on how long the model chooses to answer." />
       </Card>
       <Latency />
       <Roof />
-      <Walkthrough
-        steps={[
-          { text: l("**Prefill** processes all prompt tokens together. With a fused attention such as FlashAttention it should be limited by compute.") },
-          { text: l("**Decoding** makes one token at a time: the weights are read from memory for very little arithmetic. It is limited by **memory**.") },
-        ]}
-        render={(i) => <Phases i={i} />}
-      />
+      <Card title={{ en: "Prefill and decoding" }}>
+        <Phases />
+        <P t="**Prefill** processes all prompt tokens together. With a fused attention such as FlashAttention it should be limited by compute. **Decoding** makes one token at a time: the weights are read from memory for very little arithmetic. For one request at a time it is limited by **memory**; a large batch shares each weight read and moves towards the compute limit." last />
+      </Card>
     </>
   );
 }

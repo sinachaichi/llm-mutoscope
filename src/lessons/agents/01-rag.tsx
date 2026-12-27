@@ -39,7 +39,7 @@ function Chunks() {
   const o = Math.min(ov, size - 1);
   const parts = chunk(DOC, size, o);
   return (
-    <Card title={{ en: "Try it: cut a document into chunks" }} note={{ en: "Real systems count tokens, not words, and use chunks of a few hundred. The third knob is the size of the embedding: more numbers can hold more detail but cost more to store and compare." }}>
+    <Card title={{ en: "Try it: cut a document into chunks" }} note={{ en: "Real systems count tokens, not words, and use chunks of a few hundred. A third setting, not shown here, is the length of the list of numbers that stands for each chunk: more numbers can hold more detail but cost more to store and compare." }}>
       <div className="row">
         <Range label="chunk size (words)" value={size} min={6} max={16} onChange={setSize} />
         <Range label="overlap (words)" value={o} min={0} max={5} onChange={setOv} />
@@ -63,7 +63,7 @@ export function WhyRag01() {
           ["distraction", "useless text in the prompt makes answers worse"],
           ["price", "you pay for every input and output token"],
         ]} />
-        <P t="So putting **everything** in the prompt is not a good answer. We want to put in **only the pieces that matter**. That is **Retrieval-Augmented Generation (RAG)**." last />
+        <P t="Asked about something it never learned, a model may still answer, confidently and wrongly (a **hallucination**). Giving it the facts in the prompt helps, but putting **everything** there is not a good answer. We want to put in **only the pieces that matter**. That is **Retrieval-Augmented Generation (RAG)**." last />
       </Card>
       <Walkthrough
         steps={[
@@ -78,7 +78,7 @@ export function WhyRag01() {
         <Flow>
           <Chip>1. collect documents</Chip><span>→</span><Chip tone="a">2. divide into chunks</Chip><span>→</span><Chip tone="b">3. embed each chunk</Chip>
         </Flow>
-        <P t="An **embedding** is a list of numbers for a chunk. Texts with similar meaning get lists that point in similar directions." last />
+        <P t="An **embedding** is a list of numbers for a chunk, made by a model trained for this job. Texts with similar meaning get lists that point in similar directions." last />
       </Card>
       <Chunks />
     </>

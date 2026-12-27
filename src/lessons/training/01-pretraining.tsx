@@ -1,40 +1,23 @@
 import { useState } from "react";
-import { Card, l, Rich, Tex, Walkthrough } from "../../components/ui";
+import { Card, Rich, Tex } from "../../components/ui";
+import { Chip, Flow, Stack } from "../rl/parts";
 import { bitsPerByte, crossEntropy } from "../../lib/train";
 import { P, Range, Small } from "../llms/kit";
 
 /* ---------- two-step paradigm ---------- */
 const TASKS = ["spam detection", "sentiment", "translation"];
-function Paradigm({ i }: { i: number }) {
-  const box = (x: number, y: number, w: number, text: string, fill: string, ink = "var(--ink)") => (
-    <g>
-      <rect x={x} y={y} width={w} height={34} rx={8} fill={fill} stroke="var(--axis)" />
-      <text x={x + w / 2} y={y + 22} textAnchor="middle" fontSize="12" fill={ink}>{text}</text>
-    </g>
-  );
+function Paradigm() {
   return (
-    <svg viewBox="0 0 600 180" width="100%" style={{ direction: "ltr" }}>
-      {i === 0 && TASKS.map((t, k) => (
-        <g key={t}>
-          {box(40, 12 + k * 56, 150, `data: ${t}`, "var(--panel)")}
-          <text x={230} y={34 + k * 56} textAnchor="middle" fontSize="16" fill="var(--muted)">→</text>
-          {box(270, 12 + k * 56, 150, `model ${k + 1}`, "var(--accent)", "#fff")}
-        </g>
-      ))}
-      {i > 0 && (
-        <g>
-          {box(10, 68, 130, "very large corpus", "var(--panel)")}
-          <text x={160} y={90} textAnchor="middle" fontSize="16" fill="var(--muted)">→</text>
-          {box(180, 68, 150, "1. pretrained model", "var(--accent)", "#fff")}
-          {TASKS.map((t, k) => (
-            <g key={t} opacity={i > 1 ? 1 : 0.2}>
-              <line x1={330} y1={85} x2={430} y2={29 + k * 56} stroke="var(--axis)" />
-              {box(430, 12 + k * 56, 160, `2. tune: ${t}`, "var(--panel)")}
-            </g>
-          ))}
-        </g>
-      )}
-    </svg>
+    <Card title={{ en: "Pretrain once, then tune" }}>
+      <P t="**The old way:** for each task, collect data and train a model from scratch. Nothing learned about language in one model helps the next." />
+      <Flow>{TASKS.map((t) => <Chip key={t}>data: {t} → its own model</Chip>)}</Flow>
+      <P t="**Today:** first **pretrain** one large model on a huge amount of text and code, only to learn the patterns of language. Then **tune** it for each use. This is *transfer learning*, and the rest of this session is about these two stages." />
+      <Stack>
+        <Flow><Chip>very large corpus</Chip><span>→</span><Chip tone="a">1. pretrained model</Chip></Flow>
+        <div className="small muted">↓</div>
+        <Flow>{TASKS.map((t) => <Chip key={t} tone="b">2. tune: {t}</Chip>)}</Flow>
+      </Stack>
+    </Card>
   );
 }
 
@@ -71,23 +54,16 @@ const TEXT = "A teddy bear is reading Persian poetry.";
 const BYTES = new TextEncoder().encode(TEXT).length;
 const TOTAL_NATS = 30;
 function Bpb() {
-  const [T, setT] = useState(9);
-  const ce = TOTAL_NATS / T;
-  const bar = (label: string, v: number, max: number, color: string, text: string) => (
-    <div style={{ margin: "8px 0" }}>
-      <div className="small muted"><Rich text={label} /> = <b>{text}</b></div>
-      <div style={{ height: 14, width: `${(v / max) * 100}%`, background: color, borderRadius: 4 }} />
-    </div>
-  );
   return (
-    <Card title={{ en: "Try it: comparing models with different tokenizers" }} note={{ en: "Assume two models give the whole sentence the same total probability (illustrative) and only cut it differently." }}>
-      <P t="Cross-entropy is an average **per token**, so it depends on the tokenizer: the same sentence cut into more pieces gives a smaller number for each piece, without the model being any better. **Bits per byte** divides by the number of bytes of the raw text instead, which no tokenizer can change:" />
+    <Card title={{ en: "Comparing models with different tokenizers" }} note={{ en: "Two models give the whole sentence the same total probability (illustrative) and only cut it differently." }}>
+      <P t="Cross-entropy is an average **per token**, so it depends on the tokenizer: the same sentence cut into more pieces gives a smaller number for each piece, without the model being any better. **Bits per byte** divides by the number of bytes $B$ of the raw text instead, which no tokenizer can change:" />
       <Tex block>{"\\text{BPB}=\\mathcal{L}_{\\text{CE}}\\times\\frac{1}{\\ln 2}\\times\\frac{T}{B}"}</Tex>
-      <Range label="tokens $T$ this tokenizer produces" value={T} min={7} max={BYTES} onChange={setT} />
-      <div dir="ltr">
-        {bar("cross-entropy per token (nats)", ce, TOTAL_NATS / 7, "var(--accent2)", ce.toFixed(2))}
-        {bar(`bits per byte ($B=${BYTES}$)`, bitsPerByte(ce, T, BYTES), TOTAL_NATS / 7, "var(--accent)", bitsPerByte(ce, T, BYTES).toFixed(2))}
-      </div>
+      <table className="mat" dir="ltr" style={{ width: "100%" }}>
+        <thead><tr><th>tokens <Tex>T</Tex></th><th>cross-entropy per token (nats)</th><th>bits per byte (<Tex>{`B=${BYTES}`}</Tex>)</th></tr></thead>
+        <tbody>
+          {[9, 15].map((T) => <tr key={T}><td>{T}</td><td>{(TOTAL_NATS / T).toFixed(2)}</td><td><b>{bitsPerByte(TOTAL_NATS / T, T, BYTES).toFixed(2)}</b></td></tr>)}
+        </tbody>
+      </table>
     </Card>
   );
 }
@@ -95,14 +71,7 @@ function Bpb() {
 export function Pretraining01() {
   return (
     <>
-      <Walkthrough
-        steps={[
-          { text: l("**The old way:** for each task, collect data and train a model from scratch. Nothing learned about language in one model helps the next.") },
-          { text: l("**First, pretrain:** train one large model on a huge amount of text and code, only to learn the patterns of language.") },
-          { text: l("**Then tune:** start from the pretrained model and adapt it to each use. This is *transfer learning*. The rest of this session is about these two stages.") },
-        ]}
-        render={(i) => <Paradigm i={i} />}
-      />
+      <Paradigm />
       <Teacher />
       <Bpb />
     </>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Card, l, Rich, Tex, Walkthrough } from "../../components/ui";
+import { Card, l, Rich, Walkthrough, TexRow } from "../../components/ui";
 import { flashSoftmax } from "../../lib/systems";
 import { P, Small } from "../llms/kit";
 import { Chip, Flow, Stack, Table } from "../rl/parts";
@@ -32,8 +32,8 @@ function Stream() {
   return (
     <Card title={{ en: "Try it: a softmax, one score at a time" }} note={{ en: "Three attention scores and three one-number values, chosen for the example." }}>
       <P t="We want $\mathrm{softmax}(s_1,s_2,s_3)\cdot v$ without ever holding the whole row. Keep a running numerator $N$, denominator $D$ and largest score so far $m$:" />
-      <Tex block>{"m_t=\\max(m_{t-1},s_t)\\qquad\\alpha_t=e^{\\,m_{t-1}-m_t}"}</Tex>
-      <Tex block>{"N_t=\\alpha_t N_{t-1}+e^{\\,s_t-m_t}v_t\\qquad D_t=\\alpha_t D_{t-1}+e^{\\,s_t-m_t}"}</Tex>
+      <TexRow>{["m_t=\\max(m_{t-1},s_t)", "\\alpha_t=e^{\\,m_{t-1}-m_t}"]}</TexRow>
+      <TexRow>{["N_t=\\alpha_t N_{t-1}+e^{\\,s_t-m_t}v_t", "D_t=\\alpha_t D_{t-1}+e^{\\,s_t-m_t}"]}</TexRow>
       <Flow>{S.map((s, k) => <Chip key={k} tone={k === t - 1 ? "a" : undefined} dim={k >= t}>s = {s}, v = {V[k]}</Chip>)}</Flow>
       <div className="row" dir="ltr" style={{ justifyContent: "center", marginBottom: 10 }}>
         <button className="btn" disabled={t === 1} onClick={() => setT(t - 1)}>back</button>
@@ -45,15 +45,23 @@ function Stream() {
   );
 }
 
+const TILES_DONE = [0, 0, 1, 4];
 function Tiles({ i }: { i: number }) {
+  const done = TILES_DONE[i];
   return (
     <Stack>
       <div className="small">output O, filled block by block</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 44px)", gap: 6 }}>
-        {[0, 1, 2, 3].map((k) => <div key={k} style={{ height: 34, borderRadius: 6, border: "1.5px solid var(--axis)", background: k < i ? "var(--accent)" : "transparent" }} />)}
+        {[0, 1, 2, 3].map((k) => <div key={k} style={{ height: 34, borderRadius: 6, border: "1.5px solid var(--axis)", background: k < done ? "var(--accent)" : "transparent" }} />)}
       </div>
-      <Flow>{i < 4 ? [`Q${i + 1}`, "K, V block", "N, D"].map((x) => <Chip key={x} tone="a">{x}</Chip>) : <Chip>done: S and P were never written to HBM</Chip>}</Flow>
-      <div className="small muted">in SRAM right now</div>
+      {done < 4 ? (
+        <>
+          <Flow>{[`Q${done + 1}`, "K, V block", "N, D"].map((x) => <Chip key={x} tone="a">{x}</Chip>)}</Flow>
+          <div className="small muted">in SRAM right now</div>
+        </>
+      ) : (
+        <Chip>done: S and P were never written to HBM</Chip>
+      )}
     </Stack>
   );
 }
@@ -62,8 +70,8 @@ export function Flash02() {
   return (
     <>
       <Card title={{ en: "The expensive part of attention" }}>
-        <Tex block>{"S=QK^{\\top}\\in\\mathbb{R}^{n\\times n}\\qquad P=\\mathrm{softmax}(S)\\qquad O=PV"}</Tex>
-        <Small t="For $n=1{,}000$ tokens, $S$ already has a million entries, and a softmax needs a **whole row** before it can give any entry. So the usual way writes these large matrices to HBM and reads them back." />
+        <TexRow>{["S=QK^{\\top}\\in\\mathbb{R}^{n\\times n}", "P=\\mathrm{softmax}(S)", "O=PV"]}</TexRow>
+        <Small t="For $n=1{,}000$ tokens, $S$ already has a million entries, and a softmax needs a **whole row** before it can give any entry (the $1/\sqrt{d_k}$ scaling is left out here). So the usual way writes these large matrices to HBM and reads them back." />
       </Card>
       <Walkthrough
         steps={[
@@ -81,8 +89,7 @@ export function Flash02() {
           { text: l("**FlashAttention** fuses the three operations. It loads one small **tile** of queries, keys and values into SRAM.") },
           { text: l("For each key/value block it updates $N$ and $D$ for those queries, as above.") },
           { text: l("When a row of blocks is finished, $N/D$ is a piece of the output. Only that is written back.") },
-          { text: l("And so on for the rest.") },
-          { text: l("Far fewer reads and writes to HBM, and the $n\\times n$ matrix never exists.") },
+          { text: l("The same happens for the other rows. Far fewer reads and writes to HBM, and the $n\\times n$ matrix never exists.") },
         ]}
         render={(i) => <Tiles i={i} />}
       />
@@ -93,7 +100,7 @@ export function Flash02() {
           ["HBM reads and writes (GB)", "40.3", "4.4"],
           ["runtime (ms)", "41.7", "7.3"],
         ]} />
-        <p style={{ marginBottom: 0 }}><Rich text="**More arithmetic, much less time.** The result is exact, not an approximation. Later versions tune the same idea to newer GPUs." /></p>
+        <p style={{ marginBottom: 0 }}><Rich text="**More arithmetic, much less time.** The result is exact, not an approximation. Later versions tune the same idea to newer GPUs. (Measured by Dao et al., 2022, on an A100 GPU: GPT-2 medium, sequence length 1,024, head dimension 64, 16 heads, batch size 64, forward and backward pass.)" /></p>
       </Card>
     </>
   );

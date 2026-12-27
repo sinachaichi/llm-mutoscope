@@ -50,9 +50,6 @@ export function retrievalMetrics(rel: boolean[], k: number) {
   };
 }
 
-/** Number of connectors: one per (app, tool) pair, or one per app plus one per tool with a shared protocol. */
-export const connectors = (apps: number, tools: number) => ({ direct: apps * tools, shared: apps + tools });
-
 export interface PromptPart { name: string; tokens: number; same: boolean }
 
 /** A provider can reuse only the unchanged start of a prompt. Cost is in "new input tokens". */

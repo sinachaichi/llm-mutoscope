@@ -1,33 +1,32 @@
 import { useState } from "react";
 import { Card, l, Rich, Tex, Walkthrough } from "../../components/ui";
-import { dpoLoss, dpoReward, expectation, kl, klOptimum } from "../../lib/train";
+import { Chip, Flow, Stack } from "../rl/parts";
+import { dpoLoss, expectation, kl, klOptimum } from "../../lib/train";
 import { P, Range, Small } from "../llms/kit";
 
 /* ---------- RLHF pipeline ---------- */
+/* Top to bottom, so every arrow has a clear start and end, on any screen width. */
 function Pipe({ i }: { i: number }) {
-  const box = (x: number, y: number, w: number, text: string, on: boolean, frozen = false) => (
-    <g opacity={on ? 1 : 0.25}>
-      <rect x={x} y={y} width={w} height={36} rx={8} fill={frozen ? "var(--panel)" : "var(--accent)"} stroke="var(--axis)" strokeDasharray={frozen ? "4 3" : undefined} />
-      <text x={x + w / 2} y={y + 23} textAnchor="middle" fontSize="12" fill={frozen ? "var(--ink)" : "#fff"}>{text}</text>
-    </g>
-  );
-  const arrow = (x: number, y: number, on: boolean, ch = "→") => <text x={x} y={y} textAnchor="middle" fontSize="18" fill="var(--muted)" opacity={on ? 1 : 0.25}>{ch}</text>;
+  const down = (label: string, on: boolean) => <div className="small muted" style={{ opacity: on ? 1 : 0.25 }}>↓ {label}</div>;
   return (
-    <svg viewBox="0 0 600 176" width="100%" style={{ direction: "ltr" }}>
-      {box(10, 14, 150, "human comparisons", i === 0, true)}
-      {arrow(180, 38, i === 0)}
-      {box(200, 14, 150, "reward model", i === 0 || i === 2, i > 0)}
-      {box(10, 108, 90, "prompt", i > 0, true)}
-      {arrow(118, 132, i > 0)}
-      {box(136, 108, 120, "LLM (from SFT)", i > 0, i < 3)}
-      {arrow(274, 132, i > 0)}
-      {box(292, 108, 100, "answer", i > 0, true)}
-      <path d="M 342 108 L 290 56" stroke="var(--axis)" fill="none" opacity={i >= 2 ? 1 : 0.15} />
-      {arrow(372, 38, i >= 2)}
-      {box(392, 14, 90, "score", i >= 2, true)}
-      <path d="M 437 50 C 420 185, 240 190, 196 148" stroke="var(--accent)" strokeWidth={2} fill="none" opacity={i === 3 ? 1 : 0.1} />
-      {i === 3 && <text x={470} y={140} textAnchor="middle" fontSize="12" fill="var(--accent)">update the weights</text>}
-    </svg>
+    <Stack>
+      <Flow>
+        <Chip dim={i > 0}>human comparisons</Chip>
+        <span style={{ opacity: i > 0 ? 0.25 : 1 }}>→ train →</span>
+        <Chip tone="a" dim={i === 1}>reward model{i >= 2 ? " (frozen)" : ""}</Chip>
+      </Flow>
+      <div style={{ borderTop: "1px dashed var(--line)", width: "100%" }} />
+      <Flow>
+        <Chip dim={i === 0}>prompt</Chip>
+        <span style={{ opacity: i === 0 ? 0.25 : 1 }}>→</span>
+        <Chip tone="b" dim={i === 0}>LLM (from SFT)</Chip>
+      </Flow>
+      {down("writes", i > 0)}
+      <Flow><Chip dim={i === 0}>answer</Chip></Flow>
+      {down("read by the reward model", i >= 2)}
+      <Flow><Chip tone="a" dim={i < 2}>score</Chip></Flow>
+      {down("used to update the LLM's weights", i === 3)}
+    </Stack>
   );
 }
 
@@ -58,26 +57,30 @@ function Leash() {
       </div>
       <Range label="price of moving $\beta$" value={beta} min={0.2} max={6} step={0.1} onChange={setBeta} />
       <p style={{ marginBottom: 0 }}><Rich text={`Reward-model score **${expectation(p, RM).toFixed(2)}**, true quality **${expectation(p, TRUE).toFixed(2)}**, distance $\\mathrm{KL}$ = **${kl(p, REF).toFixed(2)}**.`} /></p>
-      <Small t="Lower $\beta$ too far and the score keeps rising while true quality falls: the model has learned to please the judge. This is **reward hacking**. The dashed outlines are the reference model. This stage typically uses about 100,000 scored examples, far more than the reward model needed." />
+      <Small t="Lower $\beta$ too far and the score keeps rising while true quality falls: the model has learned to please the judge. This is **reward hacking**. The dashed outlines are the reference model. This stage usually runs over tens of thousands of prompts or more, and the reward model scores every answer." />
     </Card>
   );
 }
 
 /* ---------- DPO ---------- */
+const DPO_CASES: [string, number, number][] = [
+  ["unchanged from the reference", 0.1, 0.1],
+  ["prefers the preferred answer", 0.3, 0.05],
+  ["prefers the rejected answer", 0.05, 0.3],
+];
 function Dpo() {
-  const [pw, setPw] = useState(0.1);
-  const [pl, setPl] = useState(0.1);
   const ref = 0.1, beta = 1;
   return (
-    <Card title={{ en: "Try it: DPO, preference tuning without a reward model" }} note={{ en: "Reference probability 0.1 for both answers and β = 1 (illustrative); the loss is computed exactly." }}>
+    <Card title={{ en: "DPO: preference tuning without a reward model" }} note={{ en: "Reference probability 0.1 for both answers and β = 1 (illustrative); rewards and loss are computed exactly." }}>
       <P t="Reinforcement learning is delicate. **Direct preference optimization (DPO)** rewrites the goal as ordinary supervised learning. It takes the Bradley-Terry loss and uses as reward how much more likely the model makes an answer than the reference does:" />
       <Tex block>{"r_\\theta(x,y)=\\beta\\log\\frac{\\pi_\\theta(y\\mid x)}{\\pi_{\\text{ref}}(y\\mid x)}"}</Tex>
       <Tex block>{"\\mathcal{L}_{\\text{DPO}}=-\\,\\mathbb{E}\\Big[\\log\\sigma\\big(r_\\theta(x,y_w)-r_\\theta(x,y_l)\\big)\\Big]"}</Tex>
-      <div className="row">
-        <Range label="model's probability of the preferred answer" value={pw} min={0.01} max={0.6} step={0.01} onChange={setPw} />
-        <Range label="model's probability of the rejected answer" value={pl} min={0.01} max={0.6} step={0.01} onChange={setPl} />
+      <div style={{ overflowX: "auto" }}>
+        <table className="mat" dir="ltr" style={{ width: "100%" }}>
+          <thead><tr><th style={{ textAlign: "start" }}>the model …</th><th><Tex>{"\\pi_\\theta(y_w)"}</Tex></th><th><Tex>{"\\pi_\\theta(y_l)"}</Tex></th><th>loss</th></tr></thead>
+          <tbody>{DPO_CASES.map(([name, pw, pl]) => <tr key={name}><th style={{ textAlign: "start" }}>{name}</th><td>{pw}</td><td>{pl}</td><td><b>{dpoLoss(pw, ref, pl, ref, beta).toFixed(3)}</b></td></tr>)}</tbody>
+        </table>
       </div>
-      <p style={{ marginBottom: 0 }}><Rich text={`$r_w$ = **${dpoReward(pw, ref, beta).toFixed(2)}**, $r_l$ = **${dpoReward(pl, ref, beta).toFixed(2)}**, loss = **${dpoLoss(pw, ref, pl, ref, beta).toFixed(3)}**.`} /></p>
       <Small t="The loss falls when the preferred answer becomes more likely than under the reference, and when the rejected one becomes less likely." />
     </Card>
   );

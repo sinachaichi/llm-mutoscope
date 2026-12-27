@@ -1,24 +1,8 @@
 import { useState } from "react";
-import { Card, l, Walkthrough } from "../../components/ui";
+import { Card } from "../../components/ui";
 import { pipelineSchedule } from "../../lib/systems";
 import { P, Range, Small } from "../llms/kit";
-import { Chip, Flow, Stack, Table } from "../rl/parts";
-
-function Split({ i }: { i: number }) {
-  const rows = [
-    ["GPU 1: heads 1, 2", "GPU 2: heads 3, 4"],
-    ["GPU 1: layers 1, 2", "GPU 2: layers 3, 4"],
-    ["GPU 1: queries of tokens 1–500", "GPU 2: queries of tokens 501–1000"],
-    ["GPU 1: experts A, B", "GPU 2: experts C, D"],
-  ];
-  const extra = ["outputs are combined", "activations flow from 1 to 2", "keys and values are passed around", "each token is sent to its expert and back"];
-  return (
-    <Stack>
-      <Flow><Chip tone="a">{rows[i][0]}</Chip><Chip tone="b">{rows[i][1]}</Chip></Flow>
-      <div className="small muted">⇄ {extra[i]}</div>
-    </Stack>
-  );
-}
+import { Chip, Table } from "../rl/parts";
 
 function Pipeline() {
   const [b, setB] = useState(4);
@@ -57,25 +41,16 @@ export function ModelParallel04() {
   return (
     <>
       <Card>
-        <P t="**Model parallelism** splits the model's computation itself across GPUs. There are four common cuts." last />
+        <P t="**Model parallelism** splits the model's computation itself across GPUs. There are four common cuts: inside a layer (**tensor** parallelism), between layers (**pipeline**), along the sequence (**context**) and across experts (**expert**). The table at the end compares them with data parallelism." last />
       </Card>
-      <Walkthrough
-        steps={[
-          { text: l("**Tensor parallelism (TP):** split inside a layer. Attention heads are independent, and a big matrix product can be cut into slices.") },
-          { text: l("**Pipeline parallelism (PP):** split between layers. Each GPU owns a few of them.") },
-          { text: l("**Context parallelism (CP):** split the sequence. Each GPU handles the queries of some tokens, for very long inputs.") },
-          { text: l("**Expert parallelism (EP):** in a mixture of experts, place the experts on different GPUs.") },
-        ]}
-        render={(i) => <Split i={i} />}
-      />
       <Pipeline />
       <Card title={{ en: "Five dimensions, freely combined" }}>
-        <Table head={["kind", "what is split"]} rows={[
-          ["data", "the batch"],
-          ["tensor", "matrix operations inside a layer"],
-          ["pipeline", "the layers"],
-          ["context", "the sequence"],
-          ["expert", "the experts of a MoE"],
+        <Table head={["kind", "what is split", "what moves between GPUs"]} rows={[
+          ["data", "the batch", "gradients"],
+          ["tensor", "matrix operations inside a layer, for example attention heads", "partial outputs, to be combined"],
+          ["pipeline", "the layers: each GPU owns a few", "activations, from one GPU to the next"],
+          ["context", "the sequence: each GPU has the queries of some tokens, for very long inputs", "keys and values"],
+          ["expert", "the experts of a MoE", "each token, to its expert and back"],
         ]} />
         <Small t="Why not split as much as possible? GPUs end up **idle** more often, **communication** costs grow, and GPUs are expensive to rent." />
       </Card>

@@ -1,3 +1,4 @@
+import { useNarrow } from "../../components/ui";
 import type { ReactNode } from "react";
 import { Rich } from "../../components/ui";
 
@@ -47,6 +48,8 @@ export const sci = (x: number) => {
 /** Boolean grid as a small SVG heatmap (filled = allowed). */
 export function MaskGrid({ m, cell = 18, labels, colLabels, hi }: { m: boolean[][]; cell?: number; labels?: string[]; colLabels?: string[]; hi?: number }) {
   const cl = colLabels ?? labels;
+  const narrow = useNarrow();
+  if (narrow) cell = Math.min(cell, Math.floor(270 / m[0].length));
   const n = m.length, maxLen = Math.max(0, ...(cl ?? []).map((x) => x.length));
   const rowLen = Math.max(0, ...(labels ?? []).map((x) => x.length));
   const lx = labels ? Math.max(24, rowLen * 7.5 + 12) : 0;
@@ -54,7 +57,7 @@ export function MaskGrid({ m, cell = 18, labels, colLabels, hi }: { m: boolean[]
   const ly = cl ? (rot ? 14 + maxLen * 6 : 22) : 0;
   const rpad = rot ? maxLen * 5 : 2;
   return (
-    <svg className="sq" viewBox={`0 0 ${lx + m[0].length * cell + rpad} ${ly + n * cell + 2}`} width="100%" style={{ direction: "ltr" }}>
+    <svg role="img" aria-label={`Attention mask, ${n} rows by ${m[0].length} columns: a filled cell means the row token may read the column token`} className="sq" viewBox={`0 0 ${lx + m[0].length * cell + rpad} ${ly + n * cell + 2}`} width="100%" style={{ direction: "ltr" }}>
       {cl?.map((c, j) => rot
         ? <text key={"c" + j} x={lx + j * cell + cell / 2} y={ly - 5} textAnchor="start" fontSize="12" fill="var(--muted)" transform={`rotate(-50 ${lx + j * cell + cell / 2} ${ly - 5})`}>{c}</text>
         : <text key={"c" + j} x={lx + j * cell + cell / 2} y={14} textAnchor="middle" fontSize="12" fill="var(--muted)">{c}</text>)}

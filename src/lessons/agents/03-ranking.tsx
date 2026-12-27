@@ -1,19 +1,21 @@
 import { useState } from "react";
-import { Card, l, Tex, Walkthrough } from "../../components/ui";
+import { Card, Tex, TexRow } from "../../components/ui";
 import { retrievalMetrics } from "../../lib/agents";
 import { P, Range, Small } from "../llms/kit";
-import { Bar, Chip, Flow, Stack } from "../rl/parts";
+import { Bar, Chip, Flow } from "../rl/parts";
 
-function Rerank({ i }: { i: number }) {
-  const list = i < 2 ? ["d", "b", "a", "c"] : ["a", "b", "c", "d"];
+function Rerank() {
+  const list = (title: string, ids: string[]) => (
+    <div style={{ flex: "0 1 150px", display: "flex", flexDirection: "column", gap: 6, textAlign: "center" }}>
+      <div className="small muted">{title}</div>
+      {ids.map((c, k) => <Chip key={c} tone={c === "a" ? "c" : "a"}>{k + 1}. chunk {c}</Chip>)}
+    </div>
+  );
   return (
-    <Stack>
-      <div className="small muted">{i < 2 ? "order from candidate retrieval" : "order after re-ranking"}</div>
-      <Flow>{list.map((c, k) => <Chip key={c} tone={i === 0 ? undefined : c === "a" ? "c" : "a"}>{k + 1}. chunk {c}</Chip>)}</Flow>
-      <Flow>
-        <Chip tone="b" dim={i !== 1}>question + one chunk</Chip><span>→</span><Chip dim={i !== 1}>encoder</Chip><span>→</span><Chip tone="c" dim={i !== 1}>relevance score</Chip>
-      </Flow>
-    </Stack>
+    <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", margin: "8px 0" }}>
+      {list("after retrieval", ["d", "b", "a", "c"])}
+      {list("after re-ranking", ["a", "b", "c", "d"])}
+    </div>
   );
 }
 
@@ -48,25 +50,20 @@ export function Ranking03() {
       <Card>
         <P t="Step 2 takes the candidates and orders them with a stronger model, a **cross-encoder**. It reads the question and a chunk **together**, so it can compare them word by word. That is more accurate and much slower, which is why it only sees a small set." last />
       </Card>
-      <Walkthrough
-        steps={[
-          { text: l("Candidate retrieval returned four chunks, roughly ordered.") },
-          { text: l("The re-ranker scores each pair of question and chunk on its own.") },
-          { text: l("Sort by the new scores. The best chunk moves to the top.") },
-        ]}
-        render={(i) => <Rerank i={i} />}
-      />
+      <Card title={{ en: "Re-ranking" }}>
+        <P t="Candidate retrieval returned four chunks, roughly ordered. The re-ranker scores each pair of question and chunk on its own, and the chunks are sorted by the new scores. The best chunk moves to the top." />
+        <Rerank />
+      </Card>
       <Card title={{ en: "Is the retrieval any good?" }}>
         <P t="Take the top $k$ results and check which ones are really relevant. Let $\text{rel}_i$ be 1 if rank $i$ is relevant, else 0." />
-        <Tex block>{"\\text{Precision@}k=\\frac{\\text{relevant in top }k}{k}\\qquad \\text{Recall@}k=\\frac{\\text{relevant in top }k}{\\text{all relevant}}"}</Tex>
+        <TexRow>{["\\text{Precision@}k=\\frac{\\text{relevant in top }k}{k}", "\\text{Recall@}k=\\frac{\\text{relevant in top }k}{\\text{all relevant}}"]}</TexRow>
         <Tex block>{"\\text{RR@}k=\\frac{1}{\\text{rank of the first relevant result}}"}</Tex>
-        <Tex block>{"\\text{DCG@}k=\\sum_{i=1}^{k}\\frac{\\text{rel}_i}{\\log_2(i+1)}\\qquad\\text{NDCG@}k=\\frac{\\text{DCG@}k}{\\text{DCG@}k\\text{ of a perfect order}}"}</Tex>
+        <TexRow>{["\\text{DCG@}k=\\sum_{i=1}^{k}\\frac{\\text{rel}_i}{\\log_2(i+1)}", "\\text{NDCG@}k=\\frac{\\text{DCG@}k}{\\text{DCG@}k\\text{ of a perfect order}}"]}</TexRow>
         <Small t="If no relevant result is in the top $k$, $\text{RR@}k=0$. NDCG rewards relevant results that sit **high**; 1 means the order is perfect." />
       </Card>
       <Metrics />
       <Card title={{ en: "A special case: code" }}>
-        <Flow><Chip><code>grep "find_teddy_bear" -r .</code></Chip></Flow>
-        <P t="Code is full of exact names. A plain text search such as `grep` (global regular expression print) lists every place a term occurs, with no embeddings at all." last />
+        <P t="Code is full of exact names. A plain text search such as `grep` (global regular expression print) lists every place a term occurs, with no embeddings at all. For example, `grep find_teddy_bear -r .` searches every file in a folder for that name." last />
       </Card>
     </>
   );

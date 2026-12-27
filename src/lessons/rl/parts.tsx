@@ -21,7 +21,7 @@ export const Stack = ({ children }: { children: ReactNode }) => (
 /** One labelled horizontal bar, value in 0..1 of the track. */
 export const Bar = ({ label, frac, text, tone = "var(--accent)", w = 170 }: { label: ReactNode; frac: number; text: string; tone?: string; w?: number }) => (
   <div dir="ltr" style={{ display: "flex", alignItems: "center", gap: 8, margin: "5px 0", width: "100%" }}>
-    <span className="small" style={{ width: w, flex: "none" }}>{label}</span>
+    <span className="small" style={{ flex: `0 1 ${w}px`, minWidth: 0 }}>{label}</span>
     <div style={{ flex: 1, minWidth: 60, height: 16, background: "var(--bg)", borderRadius: 4, border: "1px solid var(--line)" }}>
       <div style={{ width: `${Math.max(0, Math.min(1, frac)) * 100}%`, height: "100%", background: tone, borderRadius: 3, transition: "width .3s" }} />
     </div>
